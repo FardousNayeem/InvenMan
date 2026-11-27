@@ -70,7 +70,11 @@ class AppBottomNav extends StatelessWidget {
     final textScaler = MediaQuery.textScalerOf(context);
 
     return Material(
-      color: cs.surfaceContainer,
+      color: cs.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppUi.cardRadius),
+        side: BorderSide(color: cs.outlineVariant),
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final tabWidth = constraints.maxWidth / items.length;
@@ -130,6 +134,7 @@ class _NavTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final color = selected ? cs.onSurface : cs.onSurfaceVariant;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Semantics(
       button: true,
@@ -153,13 +158,15 @@ class _NavTab extends StatelessWidget {
                 width: 52,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: selected ? cs.secondaryContainer : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppUi.pillRadius + 4),
+                  color: selected
+                      ? cs.primary.withValues(alpha: isDark ? 0.22 : 0.10)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppUi.controlRadius),
                 ),
                 child: Icon(
                   selected ? item.selectedIcon : item.icon,
                   size: 22,
-                  color: selected ? cs.onSecondaryContainer : color,
+                  color: selected ? cs.primary : color,
                 ),
               ),
               const SizedBox(height: 4),
@@ -174,7 +181,7 @@ class _NavTab extends StatelessWidget {
                   overflow: TextOverflow.visible,
                   style: labelStyle.copyWith(
                     color: color,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
               ),

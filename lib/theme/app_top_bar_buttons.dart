@@ -33,7 +33,6 @@ class AppTopBarIconButton extends StatelessWidget {
                 color: cs.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(AppUi.controlRadius),
                 border: Border.all(color: cs.outlineVariant),
-                boxShadow: AppUi.softShadow,
               ),
               child: Center(
                 child: Icon(icon, size: 20, color: cs.onSurfaceVariant),
@@ -73,11 +72,7 @@ class AppTopBarAddButton extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppUi.controlRadius),
         ),
-        textStyle: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.1,
-        ),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     );
   }
