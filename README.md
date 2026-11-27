@@ -4,6 +4,19 @@
 
 The app is designed around real daily business workflows. Users can add products, update stock, record sales, track profit, manage customer details, monitor installment payments, and review a full activity history from one place.
 
+## Screenshots
+
+<img src="docs/screenshots/inventory-desktop.webp" alt="Inventory on desktop with stock summary" width="100%">
+
+*Inventory on desktop with stock summary*
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/inventory.webp" alt="Inventory" width="100%"><br>Inventory</td>
+    <td width="50%"><img src="docs/screenshots/shop-profile.webp" alt="Shop profile" width="100%"><br>Shop profile</td>
+  </tr>
+</table>
+
 ---
 
 ## Overview
