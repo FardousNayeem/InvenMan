@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
+import 'package:invenman/controllers/inventory_controller.dart';
 import 'package:invenman/theme/app_sort_button.dart';
+import 'package:invenman/theme/app_ui.dart';
 import 'package:invenman/theme/app_top_bar_buttons.dart';
 
 class InventoryTopControls extends StatelessWidget {
@@ -26,7 +29,7 @@ class InventoryTopControls extends StatelessWidget {
     required this.onAddItem,
   });
 
-    @override
+  @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.of(context).size.width < 760;
     final rowHeight = compact ? 46.0 : 52.0;
@@ -60,10 +63,7 @@ class InventoryTopControls extends StatelessWidget {
                 SizedBox(width: gap),
                 SizedBox(
                   height: rowHeight,
-                  child: AppTopBarAddButton(
-                    onPressed: onAddItem,
-                    label: 'Add',
-                  ),
+                  child: AppTopBarAddButton(onPressed: onAddItem, label: 'Add'),
                 ),
               ],
             )
@@ -91,10 +91,7 @@ class InventoryTopControls extends StatelessWidget {
                 SizedBox(width: gap),
                 SizedBox(
                   height: rowHeight,
-                  child: AppTopBarAddButton(
-                    onPressed: onAddItem,
-                    label: 'Add',
-                  ),
+                  child: AppTopBarAddButton(onPressed: onAddItem, label: 'Add'),
                 ),
               ],
             ),
@@ -144,7 +141,7 @@ class InventoryTopControls extends StatelessWidget {
             height: rowHeight,
             child: AppTopBarAddButton(
               onPressed: onAddItem,
-              label: isSearchActive ? 'Add' : 'Add Item',
+              label: isSearchActive ? 'Add' : 'Add item',
             ),
           ),
         ),
@@ -157,31 +154,28 @@ class _InventorySortControl extends StatelessWidget {
   final String value;
   final ValueChanged<String?> onChanged;
 
-  const _InventorySortControl({
-    required this.value,
-    required this.onChanged,
-  });
+  const _InventorySortControl({required this.value, required this.onChanged});
 
   String _label(String value) {
     switch (value) {
       case 'cost_price_asc':
-        return 'Cost: Low to High';
+        return 'Cost: low to high';
       case 'cost_price_desc':
-        return 'Cost: High to Low';
+        return 'Cost: high to low';
       case 'selling_price_asc':
-        return 'MRP: Low to High';
+        return 'MRP: low to high';
       case 'selling_price_desc':
-        return 'MRP: High to Low';
+        return 'MRP: high to low';
       case 'quantity_desc':
-        return 'Stock: High to Low';
+        return 'Stock: high to low';
       case 'quantity_asc':
-        return 'Stock: Low to High';
+        return 'Stock: low to high';
       case 'category':
         return 'Category';
       case 'updated_at_desc':
-        return 'Recently Updated';
+        return 'Recently updated';
       case 'created_at_desc':
-        return 'Recently Added';
+        return 'Recently added';
       case 'name':
       default:
         return 'Name';
@@ -197,15 +191,33 @@ class _InventorySortControl extends StatelessWidget {
       onSelected: (selected) => onChanged(selected),
       items: const [
         PopupMenuItem(value: 'name', child: Text('Name')),
-        PopupMenuItem(value: 'cost_price_asc', child: Text('Cost: Low to High')),
-        PopupMenuItem(value: 'cost_price_desc', child: Text('Cost: High to Low')),
-        PopupMenuItem(value: 'selling_price_asc', child: Text('MRP: Low to High')),
-        PopupMenuItem(value: 'selling_price_desc', child: Text('MRP: High to Low')),
-        PopupMenuItem(value: 'quantity_desc', child: Text('Stock: High to Low')),
-        PopupMenuItem(value: 'quantity_asc', child: Text('Stock: Low to High')),
+        PopupMenuItem(
+          value: 'cost_price_asc',
+          child: Text('Cost: low to high'),
+        ),
+        PopupMenuItem(
+          value: 'cost_price_desc',
+          child: Text('Cost: high to low'),
+        ),
+        PopupMenuItem(
+          value: 'selling_price_asc',
+          child: Text('MRP: low to high'),
+        ),
+        PopupMenuItem(
+          value: 'selling_price_desc',
+          child: Text('MRP: high to low'),
+        ),
+        PopupMenuItem(
+          value: 'quantity_desc',
+          child: Text('Stock: high to low'),
+        ),
+        PopupMenuItem(value: 'quantity_asc', child: Text('Stock: low to high')),
         PopupMenuItem(value: 'category', child: Text('Category')),
-        PopupMenuItem(value: 'updated_at_desc', child: Text('Recently Updated')),
-        PopupMenuItem(value: 'created_at_desc', child: Text('Recently Added')),
+        PopupMenuItem(
+          value: 'updated_at_desc',
+          child: Text('Recently updated'),
+        ),
+        PopupMenuItem(value: 'created_at_desc', child: Text('Recently added')),
       ],
     );
   }
@@ -230,7 +242,7 @@ class _InventorySearchBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppUi.innerRadius),
         border: Border.all(color: cs.outlineVariant),
       ),
       child: Row(
@@ -276,6 +288,66 @@ class _InventorySearchBar extends StatelessWidget {
             icon: const Icon(Icons.close_rounded, size: 20),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class InventoryStockFilterBar extends StatelessWidget {
+  final InventoryStockFilter value;
+  final int lowCount;
+  final int outCount;
+  final ValueChanged<InventoryStockFilter> onChanged;
+
+  const InventoryStockFilterBar({
+    super.key,
+    required this.value,
+    required this.lowCount,
+    required this.outCount,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        _chip(context, InventoryStockFilter.all, 'All', null),
+        _chip(context, InventoryStockFilter.low, 'Low stock', lowCount),
+        _chip(context, InventoryStockFilter.out, 'Out of stock', outCount),
+      ],
+    );
+  }
+
+  Widget _chip(
+    BuildContext context,
+    InventoryStockFilter filter,
+    String label,
+    int? count,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    final selected = value == filter;
+
+    return ChoiceChip(
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => onChanged(filter),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppUi.pillRadius),
+      ),
+      side: BorderSide(color: selected ? cs.primary : cs.outlineVariant),
+      selectedColor: cs.primaryContainer,
+      backgroundColor: cs.surfaceContainerLow,
+      label: Text(
+        count == null ? label : '$label  $count',
+        style: AppUi.figure(
+          TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: selected ? cs.onPrimaryContainer : cs.onSurface,
+          ),
+        ),
       ),
     );
   }

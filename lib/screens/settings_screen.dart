@@ -1,376 +1,321 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import 'package:invenman/services/backup/backup_app_service.dart';
+import 'package:invenman/app/core/date_time_utils.dart';
+import 'package:invenman/app/core/error_text.dart';
+import 'package:invenman/app/providers/privacy_provider.dart';
+import 'package:invenman/app/providers/stock_settings_provider.dart';
+import 'package:invenman/components/settings/appearance_section.dart';
+import 'package:invenman/components/settings/settings_dialogs.dart';
+import 'package:invenman/components/settings/settings_tiles.dart';
+import 'package:invenman/controllers/settings_controller.dart';
+import 'package:invenman/models/backup_models.dart';
+import 'package:invenman/screens/shop_profile_screen.dart';
+import 'package:invenman/services/export/csv_export_service.dart';
 import 'package:invenman/theme/app_ui.dart';
 
 class SettingsScreen extends StatefulWidget {
-  final VoidCallback? onDataChanged;
-
-  const SettingsScreen({
-    super.key,
-    this.onDataChanged,
-  });
+  const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  static const String _appName = 'InvenMan';
+  final _controller = SettingsController();
 
-  bool _busy = false;
-
-  Future<void> _exportData() async {
-    final savePath = await FilePicker.saveFile(
-      dialogTitle: 'Export InvenMan backup',
-      fileName: 'invenman_backup_${DateTime.now().millisecondsSinceEpoch}.inv',
-      type: FileType.custom,
-      allowedExtensions: const ['inv'],
-    );
-
-    if (savePath == null || savePath.trim().isEmpty) return;
-
-    await _runBusy(() async {
-      await BackupAppService.exportBackupPackageToPath(savePath);
-
-      if (!mounted) return;
-      _showSnackBar('Backup exported successfully.');
-    });
+  @override
+  void initState() {
+    super.initState();
+    _loadAutoBackup();
   }
 
-  Future<void> _importData() async {
-    final picked = await FilePicker.pickFiles(
-      dialogTitle: 'Import InvenMan backup',
-      type: FileType.custom,
-      allowedExtensions: const ['inv'],
-      allowMultiple: false,
-      withData: false,
-    );
-
-    final path = picked?.files.single.path;
-    if (path == null || path.trim().isEmpty) return;
-
-    if (!mounted) return;
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) {
-            return AlertDialog(
-              title: const Text('Import data?'),
-              content: const Text(
-                'This will append records from the selected backup into this device\'s current database.\n\n'
-                'Old backups are upgraded automatically before import.\n'
-                'Image/document file paths that do not exist on this device are skipped.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Import'),
-                ),
-              ],
-            );
-          },
-        ) ??
-        false;
-
-    if (!confirmed) return;
-
-    await _runBusy(() async {
-      final summary = await BackupAppService.importBackupPackageFromPath(path);
-
-      widget.onDataChanged?.call();
-
-      if (!mounted) return;
-      _showSnackBar(
-        'Imported ${summary.totalRowsInserted} rows '
-        '(${summary.itemsInserted} items, '
-        '${summary.salesInserted} sales, '
-        '${summary.installmentPlansInserted} plans, '
-        '${summary.installmentPaymentsInserted} payments, '
-        '${summary.historyInserted} history).',
-      );
-    });
+  Future<void> _loadAutoBackup() async {
+    try {
+      await _controller.loadAutoBackup();
+    } catch (_) {
+      // The section shows its loading line; backups keep running regardless.
+    }
   }
 
-  Future<void> _deleteAllData() async {
-    final confirmed = await _showDeleteConfirmationDialog();
-    if (!confirmed) return;
+  Future<void> _setAutoBackup(bool enabled) =>
+      _guard(() => _controller.setAutoBackupEnabled(enabled));
 
-    await _runBusy(() async {
-      await BackupAppService.deleteAllAppData();
-
-      widget.onDataChanged?.call();
-
-      if (!mounted) return;
-      _showSnackBar('All local app data has been deleted.');
-    });
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
-  Future<bool> _showDeleteConfirmationDialog() async {
-    final controller = TextEditingController();
-
-    final result = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            final matches = controller.text.trim() == _appName;
-
-            return AlertDialog(
-              title: const Text('Delete all local data?'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'This permanently deletes all local inventory, sales, installments, history, and stored image/document files from this device.',
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Type $_appName to continue.',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: controller,
-                    autofocus: true,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'App name',
-                      hintText: 'InvenMan',
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: matches
-                      ? () => Navigator.pop(dialogContext, true)
-                      : null,
-                  child: const Text('Delete everything'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    controller.dispose();
-    return result ?? false;
-  }
-
-  Future<void> _runBusy(Future<void> Function() action) async {
-    if (_busy) return;
-
-    setState(() => _busy = true);
-
+  /// Runs an action and reports its failure in a snackbar.
+  Future<void> _guard(Future<void> Function() action) async {
     try {
       await action();
     } catch (e) {
-      if (!mounted) return;
-      _showSnackBar(e.toString().replaceFirst('Exception: ', ''));
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
+      if (mounted) _showSnackBar(errorText(e));
+    }
+  }
+
+  Future<void> _exportBackup() => _guard(() async {
+    final saved = await _controller.exportBackup();
+    if (saved && mounted) _showSnackBar('Backup saved.');
+  });
+
+  Future<void> _exportCsv(CsvExportKind kind) => _guard(() async {
+    final saved = await _controller.exportCsv(kind);
+    if (saved && mounted) _showSnackBar('Spreadsheet saved.');
+  });
+
+  Future<void> _importBackup() => _guard(() async {
+    final candidate = await _controller.pickBackup();
+    if (candidate == null || !mounted) return;
+
+    final outcome = await showImportBackupDialog(
+      context,
+      controller: _controller,
+      candidate: candidate,
+      safetyFolder: _controller.autoBackup?.folderPath,
+    );
+    if (outcome == null || !mounted) return;
+    final summary = outcome.summary;
+    final counts =
+        '${summary.itemsInserted} items, '
+        '${summary.salesInserted} sales and '
+        '${summary.installmentPlansInserted} installment plans';
+    _showSnackBar(
+      outcome.mode == ImportMode.replace
+          ? 'Restored $counts.'
+          : 'Imported $counts.',
+    );
+  });
+
+  Future<void> _deleteAllData() async {
+    final deleted = await showDeleteAllDialog(context, _controller);
+    if (deleted && mounted) {
+      _showSnackBar('All data on this device was deleted.');
     }
   }
 
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final privacy = context.watch<PrivacyProvider>();
+    final stock = context.watch<StockSettingsProvider>();
+    final threshold = stock.lowStockThreshold;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppUi.pageHPadding,
-            12,
-            AppUi.pageHPadding,
-            AppUi.pageBottomPadding,
-          ),
-          children: [
-            AppSectionCard(
-              title: 'Data management',
-              subtitle:
-                  'Export, import, or wipe local app data stored on this device.',
-              child: Column(
-                children: [
-                  _SettingsActionTile(
-                    icon: Icons.ios_share_rounded,
-                    title: 'Export Backup',
-                    subtitle:
-                        'Save a portable .inv backup containing your database and images.',
-                    onTap: _busy ? null : _exportData,
-                  ),
-                  const SizedBox(height: 12),
-                  _SettingsActionTile(
-                    icon: Icons.download_rounded,
-                    title: 'Import Backup',
-                    subtitle:
-                        'Restore and append records from a previously exported .inv backup file.',
-                    onTap: _busy ? null : _importData,
-                  ),
-                  const SizedBox(height: 12),
-                  _SettingsActionTile(
-                    icon: Icons.delete_forever_rounded,
-                    title: 'Delete all local data',
-                    subtitle:
-                        'Erase inventory, sales, installments, history, and stored files from this device.',
-                    danger: true,
-                    onTap: _busy ? null : _deleteAllData,
-                  ),
-                ],
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        final busy = _controller.busy;
+
+        return Scaffold(
+          appBar: AppBar(title: const Text('Settings')),
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppUi.pageHPadding,
+                12,
+                AppUi.pageHPadding,
+                AppUi.pageBottomPadding,
               ),
-            ),
-            const SizedBox(height: 14),
-            AppSurfaceCard(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    color: cs.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Save a portable backup file containing your database and images.',
-                      style: TextStyle(
-                        color: cs.onSurfaceVariant,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (_busy) ...[
-              const SizedBox(height: 14),
-              const LinearProgressIndicator(),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingsActionTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool danger;
-  final VoidCallback? onTap;
-
-  const _SettingsActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.danger = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final iconColor = danger ? cs.error : cs.primary;
-    final titleColor = danger ? cs.error : cs.onSurface;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppUi.innerRadius),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(AppUi.innerRadius),
-            border: Border.all(
-              color: danger ? cs.error.withValues(alpha:0.22) : cs.outlineVariant,
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: danger
-                        ? cs.errorContainer.withValues(alpha:0.8)
-                        : cs.primaryContainer.withValues(alpha:0.9),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: iconColor, size: 20),
+                if (busy) ...[
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 12),
+                ],
+                SettingsActionTile(
+                  icon: Icons.storefront_outlined,
+                  title: 'Shop profile',
+                  subtitle: 'Shop details, letterhead and invoice email.',
+                  onTap: busy
+                      ? null
+                      : () => Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => const ShopProfileScreen(),
+                          ),
+                        ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: titleColor,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                            fontSize: 12.8,
-                            fontWeight: FontWeight.w600,
-                            color: cs.onSurfaceVariant,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
+                const SizedBox(height: AppUi.sectionGap),
+                const AppearanceSection(),
+                const SizedBox(height: AppUi.sectionGap),
+                AppSectionCard(
+                  title: 'Privacy',
+                  child: SettingsSwitchRow(
+                    title: 'Hide prices and customers',
+                    subtitle:
+                        'Masks costs, profit, payments and customer details for when someone else can see the screen.',
+                    value: privacy.hideSensitiveValues,
+                    onChanged: (_) => privacy.toggleSensitiveVisibility(),
+                  ),
+                ),
+                const SizedBox(height: AppUi.sectionGap),
+                AppSectionCard(
+                  title: 'Stock',
+                  child: SettingsActionTile(
+                    icon: Icons.inventory_2_outlined,
+                    title:
+                        'Low stock at $threshold ${threshold == 1 ? 'unit' : 'units'}',
+                    subtitle: threshold == 0
+                        ? 'Only items with no stock are flagged.'
+                        : 'Items with $threshold or fewer left are marked low stock.',
+                    onTap: busy
+                        ? null
+                        : () => showLowStockDialog(context, stock),
+                  ),
+                ),
+                const SizedBox(height: AppUi.sectionGap),
+                AppSectionCard(
+                  title: 'Spreadsheets',
+                  subtitle:
+                      'CSV files open in Excel, Google Sheets and LibreOffice.',
+                  child: Column(
+                    children: [
+                      SettingsActionTile(
+                        icon: Icons.inventory_outlined,
+                        title: 'Export inventory',
+                        subtitle: 'Every item with stock, cost and MRP.',
+                        onTap: busy
+                            ? null
+                            : () => _exportCsv(CsvExportKind.inventory),
+                      ),
+                      const SizedBox(height: 12),
+                      SettingsActionTile(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'Export sales',
+                        subtitle: 'Every sale with price, profit and customer.',
+                        onTap: busy
+                            ? null
+                            : () => _exportCsv(CsvExportKind.sales),
+                      ),
+                      const SizedBox(height: 12),
+                      SettingsActionTile(
+                        icon: Icons.calendar_month_outlined,
+                        title: 'Export installments',
+                        subtitle:
+                            'Every plan with collected and remaining amounts.',
+                        onTap: busy
+                            ? null
+                            : () => _exportCsv(CsvExportKind.installments),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppUi.sectionGap),
+                AppSectionCard(
+                  title: 'Backup',
+                  subtitle:
+                      'A backup file holds all records, product photos and installment documents.',
+                  child: Column(
+                    children: [
+                      SettingsActionTile(
+                        icon: Icons.save_alt_rounded,
+                        title: 'Save a backup',
+                        subtitle: 'Keep it somewhere other than this device.',
+                        onTap: busy ? null : _exportBackup,
+                      ),
+                      const SizedBox(height: 12),
+                      SettingsActionTile(
+                        icon: Icons.upload_file_rounded,
+                        title: 'Import a backup',
+                        subtitle:
+                            'Add its records to this device, or replace everything here with it.',
+                        onTap: busy ? null : _importBackup,
+                      ),
+                      const SizedBox(height: 12),
+                      SettingsActionTile(
+                        icon: Icons.delete_forever_rounded,
+                        title: 'Delete all data',
+                        subtitle:
+                            'Removes every record and stored photo from this device.',
+                        danger: true,
+                        onTap: busy ? null : _deleteAllData,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppUi.sectionGap),
+                _AutoBackupSection(
+                  status: _controller.autoBackup,
+                  onChanged: busy ? null : _setAutoBackup,
+                ),
+                const SizedBox(height: AppUi.sectionGap),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    'Your data stays on this device. Nothing is uploaded.',
+                    style: TextStyle(
+                      color: cs.onSurfaceVariant,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: cs.onSurfaceVariant,
                 ),
               ],
             ),
           ),
-        ),
-      ),
+        );
+      },
+    );
+  }
+}
+
+class _AutoBackupSection extends StatelessWidget {
+  final AutoBackupStatus? status;
+  final ValueChanged<bool>? onChanged;
+
+  const _AutoBackupSection({required this.status, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final status = this.status;
+    final labelStyle = TextStyle(
+      fontSize: 12.8,
+      fontWeight: FontWeight.w500,
+      color: cs.onSurfaceVariant,
+    );
+    const valueStyle = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600);
+
+    return AppSectionCard(
+      title: 'Automatic backup',
+      subtitle:
+          'A backup file is saved on this device once a day when the app opens. The last 7 are kept.',
+      child: status == null
+          ? Text('Loading...', style: labelStyle)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SettingsSwitchRow(
+                  title: 'Back up every day',
+                  value: status.enabled,
+                  onChanged: onChanged,
+                ),
+                const Divider(height: 24),
+                Text('Last automatic backup', style: labelStyle),
+                const SizedBox(height: 2),
+                Text(
+                  status.lastRunAt == null
+                      ? 'Not yet'
+                      : DateTimeUtils.compactDateTime(status.lastRunAt),
+                  style: valueStyle,
+                ),
+                const SizedBox(height: 12),
+                Text('Saved in', style: labelStyle),
+                const SizedBox(height: 2),
+                SelectableText(status.folderPath, style: valueStyle),
+                const SizedBox(height: 8),
+                Text(
+                  'These files stay on this device. Copy one elsewhere to keep it safe if the device is lost.',
+                  style: labelStyle,
+                ),
+              ],
+            ),
     );
   }
 }

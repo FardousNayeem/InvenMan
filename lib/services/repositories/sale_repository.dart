@@ -14,10 +14,7 @@ class SaleRepository {
     sqflite.DatabaseExecutor executor,
     SaleRecord sale,
   ) {
-    return executor.insert(
-      'sale_records',
-      sale.toMap(),
-    );
+    return executor.insert('sale_records', sale.toMap());
   }
 
   // ---------------------------------------------------------------------------
@@ -27,10 +24,7 @@ class SaleRepository {
   static Future<List<SaleRecord>> fetchSaleRecords() async {
     final dbClient = await AppDatabase.db;
 
-    final maps = await dbClient.query(
-      'sale_records',
-      orderBy: 'sold_at DESC',
-    );
+    final maps = await dbClient.query('sale_records', orderBy: 'sold_at DESC');
 
     return maps.map(SaleRecord.fromMap).toList();
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:invenman/theme/app_ui.dart';
 
 class AppTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -36,10 +37,10 @@ class AppTextField extends StatelessWidget {
         hintText: hint,
         filled: true,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppUi.innerRadius),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppUi.innerRadius),
           borderSide: BorderSide(
             color: Theme.of(context).colorScheme.outlineVariant,
           ),

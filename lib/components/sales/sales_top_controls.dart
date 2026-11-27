@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+
+import 'package:invenman/controllers/sales_controller.dart';
 import 'package:invenman/theme/app_sort_button.dart';
 import 'package:invenman/theme/app_top_bar_buttons.dart';
+import 'package:invenman/theme/app_ui.dart';
 
 class SalesTopControls extends StatelessWidget {
   final String sortBy;
+  final SalesPeriod period;
   final bool isSearchActive;
   final bool isSortExpanded;
   final TextEditingController searchController;
   final ValueChanged<String?> onSortChanged;
+  final ValueChanged<SalesPeriod> onPeriodChanged;
   final VoidCallback onActivateSearch;
   final ValueChanged<String> onSearchChanged;
   final VoidCallback onCancelSearch;
@@ -15,101 +20,83 @@ class SalesTopControls extends StatelessWidget {
   const SalesTopControls({
     super.key,
     required this.sortBy,
+    required this.period,
     required this.isSearchActive,
     required this.isSortExpanded,
     required this.searchController,
     required this.onSortChanged,
+    required this.onPeriodChanged,
     required this.onActivateSearch,
     required this.onSearchChanged,
     required this.onCancelSearch,
   });
 
-    @override
+  @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.of(context).size.width < 760;
     final rowHeight = compact ? 46.0 : 52.0;
     final gap = compact ? 8.0 : 10.0;
 
+    final sortControl = SizedBox(
+      height: rowHeight,
+      child: _SalesSortControl(value: sortBy, onChanged: onSortChanged),
+    );
+    final periodControl = SizedBox(
+      height: rowHeight,
+      child: _SalesPeriodControl(value: period, onChanged: onPeriodChanged),
+    );
+    final searchButton = AppTopBarIconButton(
+      onPressed: onActivateSearch,
+      icon: Icons.search_rounded,
+      tooltip: 'Search sales',
+    );
+    final searchBar = _SalesSearchBarControl(
+      controller: searchController,
+      onChanged: onSearchChanged,
+      onClear: onCancelSearch,
+    );
+
     if (compact) {
       return Column(
         children: [
-          if (!isSearchActive)
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: rowHeight,
-                    child: _SalesSortControl(
-                      value: sortBy,
-                      onChanged: onSortChanged,
-                    ),
-                  ),
-                ),
+          if (isSearchActive) ...[
+            SizedBox(height: rowHeight, child: searchBar),
+            SizedBox(height: gap),
+          ],
+          Row(
+            children: [
+              Expanded(child: sortControl),
+              SizedBox(width: gap),
+              Expanded(child: periodControl),
+              if (!isSearchActive) ...[
                 SizedBox(width: gap),
                 SizedBox(
                   height: rowHeight,
                   width: rowHeight,
-                  child: AppTopBarIconButton(
-                    onPressed: onActivateSearch,
-                    icon: Icons.search_rounded,
-                    tooltip: 'Search sales',
-                  ),
+                  child: searchButton,
                 ),
               ],
-            )
-          else ...[
-            SizedBox(
-              height: rowHeight,
-              child: _SalesSearchBarControl(
-                controller: searchController,
-                onChanged: onSearchChanged,
-                onClear: onCancelSearch,
-              ),
-            ),
-            SizedBox(height: gap),
-            SizedBox(
-              height: rowHeight,
-              child: _SalesSortControl(
-                value: sortBy,
-                onChanged: onSortChanged,
-              ),
-            ),
-          ],
+            ],
+          ),
         ],
       );
     }
 
-    final sortFlex = isSearchActive ? 2 : (isSortExpanded ? 8 : 5);
-    final middleFlex = isSearchActive ? 7 : 1;
+    final sortFlex = isSearchActive ? 3 : (isSortExpanded ? 8 : 5);
+    final periodFlex = isSearchActive ? 3 : 4;
+    final middleFlex = isSearchActive ? 6 : 1;
 
     return Row(
       children: [
-        Expanded(
-          flex: sortFlex,
-          child: SizedBox(
-            height: rowHeight,
-            child: _SalesSortControl(
-              value: sortBy,
-              onChanged: onSortChanged,
-            ),
-          ),
-        ),
+        Expanded(flex: sortFlex, child: sortControl),
+        SizedBox(width: gap),
+        Expanded(flex: periodFlex, child: periodControl),
         SizedBox(width: gap),
         Expanded(
           flex: middleFlex,
           child: SizedBox(
             height: rowHeight,
-            child: isSearchActive
-                ? _SalesSearchBarControl(
-                    controller: searchController,
-                    onChanged: onSearchChanged,
-                    onClear: onCancelSearch,
-                  )
-                : AppTopBarIconButton(
-                    onPressed: onActivateSearch,
-                    icon: Icons.search_rounded,
-                    tooltip: 'Search sales',
-                  ),
+            child: isSearchActive ? searchBar : searchButton,
           ),
         ),
       ],
@@ -121,30 +108,26 @@ class _SalesSortControl extends StatelessWidget {
   final String value;
   final ValueChanged<String?> onChanged;
 
-  const _SalesSortControl({
-    required this.value,
-    required this.onChanged,
-  });
+  const _SalesSortControl({required this.value, required this.onChanged});
 
   String _label(String value) {
     switch (value) {
-      case 'sold_at_asc':
-        return 'Oldest Sale';
-      case 'name':
-        return 'Item Name';
-      case 'sell_price_asc':
-        return 'MRP: Low to High';
-      case 'sell_price_desc':
-        return 'MRP: High to Low';
-      case 'profit_asc':
-        return 'Profit: Low to High';
-      case 'profit_desc':
-        return 'Profit: High to Low';
-      case 'category':
+      case SalesSort.oldest:
+        return 'Oldest first';
+      case SalesSort.name:
+        return 'Item name';
+      case SalesSort.priceAsc:
+        return 'Price: low to high';
+      case SalesSort.priceDesc:
+        return 'Price: high to low';
+      case SalesSort.profitAsc:
+        return 'Profit: low to high';
+      case SalesSort.profitDesc:
+        return 'Profit: high to low';
+      case SalesSort.category:
         return 'Category';
-      case 'sold_at_desc':
       default:
-        return 'Newest Sale';
+        return 'Newest first';
     }
   }
 
@@ -156,14 +139,48 @@ class _SalesSortControl extends StatelessWidget {
       labelBuilder: _label,
       onSelected: (selected) => onChanged(selected),
       items: const [
-        PopupMenuItem(value: 'sold_at_desc', child: Text('Newest Sale')),
-        PopupMenuItem(value: 'sold_at_asc', child: Text('Oldest Sale')),
-        PopupMenuItem(value: 'name', child: Text('Item Name')),
-        PopupMenuItem(value: 'sell_price_asc', child: Text('MRP: Low to High')),
-        PopupMenuItem(value: 'sell_price_desc', child: Text('MRP: High to Low')),
-        PopupMenuItem(value: 'profit_asc', child: Text('Profit: Low to High')),
-        PopupMenuItem(value: 'profit_desc', child: Text('Profit: High to Low')),
-        PopupMenuItem(value: 'category', child: Text('Category')),
+        PopupMenuItem(value: SalesSort.newest, child: Text('Newest first')),
+        PopupMenuItem(value: SalesSort.oldest, child: Text('Oldest first')),
+        PopupMenuItem(value: SalesSort.name, child: Text('Item name')),
+        PopupMenuItem(
+          value: SalesSort.priceAsc,
+          child: Text('Unit price: low to high'),
+        ),
+        PopupMenuItem(
+          value: SalesSort.priceDesc,
+          child: Text('Unit price: high to low'),
+        ),
+        PopupMenuItem(
+          value: SalesSort.profitAsc,
+          child: Text('Profit: low to high'),
+        ),
+        PopupMenuItem(
+          value: SalesSort.profitDesc,
+          child: Text('Profit: high to low'),
+        ),
+        PopupMenuItem(value: SalesSort.category, child: Text('Category')),
+      ],
+    );
+  }
+}
+
+class _SalesPeriodControl extends StatelessWidget {
+  final SalesPeriod value;
+  final ValueChanged<SalesPeriod> onChanged;
+
+  const _SalesPeriodControl({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSortButton<SalesPeriod>(
+      value: value,
+      tooltip: 'Filter by date',
+      icon: Icons.date_range_rounded,
+      labelBuilder: (period) => period.label,
+      onSelected: onChanged,
+      items: [
+        for (final period in SalesPeriod.values)
+          PopupMenuItem(value: period, child: Text(period.label)),
       ],
     );
   }
@@ -188,7 +205,7 @@ class _SalesSearchBarControl extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppUi.innerRadius),
         border: Border.all(color: cs.outlineVariant),
       ),
       child: Row(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:invenman/theme/app_ui.dart';
 
 class InlineBadge extends StatelessWidget {
   final String label;
@@ -20,7 +21,7 @@ class InlineBadge extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppUi.pillRadius),
       ),
       child: Text(
         label,

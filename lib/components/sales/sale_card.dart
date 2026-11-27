@@ -1,167 +1,93 @@
 import 'package:flutter/material.dart';
 
+import 'package:invenman/app/core/money_utils.dart';
 import 'package:invenman/components/common/card_panel.dart';
+import 'package:invenman/components/common/contact_actions.dart';
 import 'package:invenman/components/common/detail_line.dart';
 import 'package:invenman/components/common/inline_badge.dart';
 import 'package:invenman/components/common/interactive_card_shell.dart';
 import 'package:invenman/components/common/responsive_card_utils.dart';
-import 'package:invenman/components/common/status_pill.dart';
+import 'package:invenman/components/sales/sale_card_status.dart';
 import 'package:invenman/models/sale_record.dart';
+import 'package:invenman/theme/app_ui.dart';
 
 class SaleCard extends StatelessWidget {
   final SaleRecord sale;
   final String formattedDate;
   final VoidCallback? onTap;
+  final VoidCallback? onInvoice;
 
   const SaleCard({
     super.key,
     required this.sale,
     required this.formattedDate,
     this.onTap,
+    this.onInvoice,
   });
-
-  Color _profitColor() {
-    return sale.profit >= 0 ? Colors.green.shade700 : Colors.red.shade700;
-  }
-
-  Color _paymentColor() {
-    return sale.isInstallment
-        ? Colors.deepPurple.shade700
-        : Colors.blue.shade700;
-  }
 
   @override
   Widget build(BuildContext context) {
     final compact = ResponsiveCardUtils.isCompact(context, breakpoint: 820);
+    final cs = Theme.of(context).colorScheme;
+    final profitColor = MoneyUtils.isNegative(sale.profit)
+        ? cs.error
+        : cs.onSurface;
+    final paymentColor = sale.isInstallment ? cs.primary : cs.onSurfaceVariant;
+
+    final purchase = _PurchasePanel(
+      sale: sale,
+      profitColor: profitColor,
+      compact: compact,
+    );
+    final customer = _CustomerPanel(
+      sale: sale,
+      formattedDate: formattedDate,
+      paymentColor: paymentColor,
+      compact: compact,
+    );
 
     return InteractiveCardShell(
       onTap: onTap,
-      borderRadius: compact ? 24 : 28,
+      borderRadius: AppUi.cardRadius,
       child: Padding(
         padding: EdgeInsets.all(compact ? 14 : 18),
-        child: compact
-            ? _SaleCardCompact(
-                sale: sale,
-                formattedDate: formattedDate,
-                profitColor: _profitColor(),
-                paymentColor: _paymentColor(),
-              )
-            : _SaleCardWide(
-                sale: sale,
-                formattedDate: formattedDate,
-                profitColor: _profitColor(),
-                paymentColor: _paymentColor(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (compact) ...[
+              purchase,
+              const SizedBox(height: 12),
+              customer,
+            ] else
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: purchase),
+                    const SizedBox(width: 16),
+                    Expanded(child: customer),
+                  ],
+                ),
               ),
+            SaleCardStatus(
+              sale: sale,
+              paymentColor: paymentColor,
+              compact: compact,
+              onInvoice: onInvoice,
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _SaleCardWide extends StatelessWidget {
-  final SaleRecord sale;
-  final String formattedDate;
-  final Color profitColor;
-  final Color paymentColor;
-
-  const _SaleCardWide({
-    required this.sale,
-    required this.formattedDate,
-    required this.profitColor,
-    required this.paymentColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final details = _SaleCardDetails.fromSale(
-      sale: sale,
-      formattedDate: formattedDate,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _PurchaseDetailsPanel(
-                  sale: sale,
-                  profitColor: profitColor,
-                  compact: false,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _CustomerDetailsPanel(
-                  details: details,
-                  paymentColor: paymentColor,
-                  compact: false,
-                ),
-              ),
-            ],
-          ),
-        ),
-        _SaleStatusAndWarrantySection(
-          sale: sale,
-          paymentColor: paymentColor,
-          compact: false,
-        ),
-      ],
-    );
-  }
-}
-
-class _SaleCardCompact extends StatelessWidget {
-  final SaleRecord sale;
-  final String formattedDate;
-  final Color profitColor;
-  final Color paymentColor;
-
-  const _SaleCardCompact({
-    required this.sale,
-    required this.formattedDate,
-    required this.profitColor,
-    required this.paymentColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final details = _SaleCardDetails.fromSale(
-      sale: sale,
-      formattedDate: formattedDate,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _PurchaseDetailsPanel(
-          sale: sale,
-          profitColor: profitColor,
-          compact: true,
-        ),
-        const SizedBox(height: 12),
-        _CustomerDetailsPanel(
-          details: details,
-          paymentColor: paymentColor,
-          compact: true,
-        ),
-        _SaleStatusAndWarrantySection(
-          sale: sale,
-          paymentColor: paymentColor,
-          compact: true,
-        ),
-      ],
-    );
-  }
-}
-
-class _PurchaseDetailsPanel extends StatelessWidget {
+class _PurchasePanel extends StatelessWidget {
   final SaleRecord sale;
   final Color profitColor;
   final bool compact;
 
-  const _PurchaseDetailsPanel({
+  const _PurchasePanel({
     required this.sale,
     required this.profitColor,
     required this.compact,
@@ -170,6 +96,44 @@ class _PurchaseDetailsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final itemName = sale.itemName.trim().isEmpty
+        ? 'Unnamed item'
+        : sale.itemName;
+    final category = sale.category.trim();
+
+    DetailLine money(String label, num value, {Color? color, double? width}) {
+      return DetailLine(
+        label: label,
+        sensitiveValue: MoneyUtils.text(value),
+        isSensitive: true,
+        valueColor: color,
+        labelMinWidth: width ?? 72,
+      );
+    }
+
+    final unitLines = [
+      money('Unit cost', sale.costPrice),
+      money('Unit price', sale.sellPrice),
+      DetailLine(
+        label: 'Qty',
+        value: '${sale.quantitySold}',
+        labelMinWidth: 72,
+      ),
+    ];
+    // The wide layout's right column keeps the default label width.
+    final totalLines = [
+      money(
+        'Total',
+        sale.sellPrice * sale.quantitySold,
+        width: compact ? null : 56,
+      ),
+      money(
+        'Profit',
+        sale.profit,
+        color: profitColor,
+        width: compact ? null : 56,
+      ),
+    ];
 
     return CardPanel(
       title: 'Purchase details',
@@ -177,22 +141,40 @@ class _PurchaseDetailsPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SaleTitleRow(
-            sale: sale,
-            compact: compact,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              Text(
+                itemName,
+                style: TextStyle(
+                  fontSize: compact ? 18.5 : 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: compact ? -0.35 : -0.4,
+                  height: 1.1,
+                ),
+              ),
+              if (category.isNotEmpty)
+                InlineBadge(
+                  label: category,
+                  background: cs.secondaryContainer,
+                  foreground: cs.onSecondaryContainer,
+                ),
+            ],
           ),
           SizedBox(height: compact ? 12 : 14),
           if (compact)
-            _PurchaseDetailsCompact(
-              sale: sale,
-              profitColor: profitColor,
-            )
+            _Lines([...unitLines, ...totalLines])
           else
-            _PurchaseDetailsWide(
-              sale: sale,
-              profitColor: profitColor,
+            Row(
+              children: [
+                Expanded(child: _Lines(unitLines)),
+                const SizedBox(width: 20),
+                Expanded(child: _Lines(totalLines)),
+              ],
             ),
-          if (sale.category.trim().isEmpty) ...[
+          if (category.isEmpty) ...[
             const SizedBox(height: 10),
             InlineBadge(
               label: 'Uncategorized',
@@ -206,524 +188,101 @@ class _PurchaseDetailsPanel extends StatelessWidget {
   }
 }
 
-class _SaleTitleRow extends StatelessWidget {
+class _CustomerPanel extends StatelessWidget {
   final SaleRecord sale;
-  final bool compact;
-
-  const _SaleTitleRow({
-    required this.sale,
-    required this.compact,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final itemName = sale.itemName.trim().isEmpty ? 'Unnamed item' : sale.itemName;
-    final category = sale.category.trim();
-
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 10,
-      runSpacing: 8,
-      children: [
-        Text(
-          itemName,
-          style: TextStyle(
-            fontSize: compact ? 18.5 : 20,
-            fontWeight: FontWeight.w800,
-            letterSpacing: compact ? -0.35 : -0.4,
-            height: 1.1,
-          ),
-        ),
-        if (category.isNotEmpty)
-          InlineBadge(
-            label: category,
-            background: cs.secondaryContainer,
-            foreground: cs.onSecondaryContainer,
-          ),
-      ],
-    );
-  }
-}
-
-class _PurchaseDetailsWide extends StatelessWidget {
-  final SaleRecord sale;
-  final Color profitColor;
-
-  const _PurchaseDetailsWide({
-    required this.sale,
-    required this.profitColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DetailLine(
-                label: 'Cost',
-                sensitiveValue: sale.costPrice.toStringAsFixed(0),
-                isSensitive: true,
-              ),
-              const SizedBox(height: 8),
-              DetailLine(
-                label: 'Sold At',
-                value: sale.sellPrice.toStringAsFixed(0),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 20),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DetailLine(
-                label: 'Qty',
-                value: '${sale.quantitySold}',
-              ),
-              const SizedBox(height: 8),
-              DetailLine(
-                label: 'Profit',
-                sensitiveValue: sale.profit.toStringAsFixed(0),
-                isSensitive: true,
-                valueColor: profitColor,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PurchaseDetailsCompact extends StatelessWidget {
-  final SaleRecord sale;
-  final Color profitColor;
-
-  const _PurchaseDetailsCompact({
-    required this.sale,
-    required this.profitColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DetailLine(
-          label: 'Cost',
-          sensitiveValue: sale.costPrice.toStringAsFixed(0),
-          isSensitive: true,
-        ),
-        const SizedBox(height: 8),
-        DetailLine(
-          label: 'Sold At',
-          value: sale.sellPrice.toStringAsFixed(0),
-        ),
-        const SizedBox(height: 8),
-        DetailLine(
-          label: 'Qty',
-          value: '${sale.quantitySold}',
-        ),
-        const SizedBox(height: 8),
-        DetailLine(
-          label: 'Profit',
-          sensitiveValue: sale.profit.toStringAsFixed(0),
-          isSensitive: true,
-          valueColor: profitColor,
-        ),
-      ],
-    );
-  }
-}
-
-class _CustomerDetailsPanel extends StatelessWidget {
-  final _SaleCardDetails details;
+  final String formattedDate;
   final Color paymentColor;
   final bool compact;
 
-  const _CustomerDetailsPanel({
-    required this.details,
+  const _CustomerPanel({
+    required this.sale,
+    required this.formattedDate,
     required this.paymentColor,
     required this.compact,
   });
 
+  // A missing value is shown as is: masking "Not provided" hides nothing.
+  static DetailLine _customerLine(
+    String label,
+    String? raw, {
+    bool multiline = false,
+  }) {
+    final trimmed = raw?.trim() ?? '';
+    final value = trimmed.isEmpty ? null : trimmed;
+    return DetailLine(
+      label: label,
+      value: value ?? 'Not provided',
+      sensitiveValue: value,
+      isSensitive: value != null,
+      labelMinWidth: 68,
+      multiline: multiline,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final identity = _Lines([
+      _customerLine('Name', sale.customerName),
+      _customerLine('Phone', sale.customerPhone),
+      if ((sale.customerPhone?.trim() ?? '').isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(left: 62),
+          child: ContactActions(phone: sale.customerPhone!, compact: true),
+        ),
+      _customerLine('Address', sale.customerAddress, multiline: true),
+    ]);
+    final transaction = _Lines([
+      DetailLine(
+        label: 'Payment',
+        value: sale.isInstallment
+            ? 'Installment (${sale.installmentMonths ?? '-'} mo)'
+            : 'Direct',
+        valueColor: paymentColor,
+        labelMinWidth: 78,
+      ),
+      DetailLine(
+        label: 'Documents',
+        value: '${sale.installmentImagePaths.length}',
+        labelMinWidth: 78,
+      ),
+      DetailLine(label: 'Date', value: formattedDate, labelMinWidth: 78),
+    ]);
+
     return CardPanel(
       title: 'Customer details',
       compact: compact,
       child: compact
-          ? _CustomerDetailsCompact(
-              details: details,
-              paymentColor: paymentColor,
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [identity, const SizedBox(height: 8), transaction],
             )
-          : _CustomerDetailsWide(
-              details: details,
-              paymentColor: paymentColor,
-            ),
-    );
-  }
-}
-
-class _CustomerDetailsWide extends StatelessWidget {
-  final _SaleCardDetails details;
-  final Color paymentColor;
-
-  const _CustomerDetailsWide({
-    required this.details,
-    required this.paymentColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _CustomerIdentityColumn(details: details),
-        ),
-        const SizedBox(width: 18),
-        Expanded(
-          child: _CustomerTransactionColumn(
-            details: details,
-            paymentColor: paymentColor,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CustomerDetailsCompact extends StatelessWidget {
-  final _SaleCardDetails details;
-  final Color paymentColor;
-
-  const _CustomerDetailsCompact({
-    required this.details,
-    required this.paymentColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _CustomerIdentityColumn(details: details),
-        const SizedBox(height: 8),
-        _CustomerTransactionColumn(
-          details: details,
-          paymentColor: paymentColor,
-        ),
-      ],
-    );
-  }
-}
-
-class _CustomerIdentityColumn extends StatelessWidget {
-  final _SaleCardDetails details;
-
-  const _CustomerIdentityColumn({
-    required this.details,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DetailLine(
-          label: 'Name',
-          value: details.customerName,
-          labelMinWidth: 68,
-        ),
-        const SizedBox(height: 8),
-        DetailLine(
-          label: 'Phone',
-          value: details.customerPhone,
-          labelMinWidth: 68,
-        ),
-        const SizedBox(height: 8),
-        DetailLine(
-          label: 'Address',
-          value: details.customerAddress,
-          labelMinWidth: 68,
-          multiline: true,
-        ),
-      ],
-    );
-  }
-}
-
-class _CustomerTransactionColumn extends StatelessWidget {
-  final _SaleCardDetails details;
-  final Color paymentColor;
-
-  const _CustomerTransactionColumn({
-    required this.details,
-    required this.paymentColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DetailLine(
-          label: 'Payment',
-          value: details.paymentText,
-          valueColor: paymentColor,
-          labelMinWidth: 78,
-        ),
-        const SizedBox(height: 8),
-        DetailLine(
-          label: 'Docs',
-          value: details.docsCount,
-          labelMinWidth: 78,
-        ),
-        const SizedBox(height: 8),
-        DetailLine(
-          label: 'Date',
-          value: details.formattedDate,
-          labelMinWidth: 78,
-        ),
-      ],
-    );
-  }
-}
-
-class _SaleStatusAndWarrantySection extends StatelessWidget {
-  final SaleRecord sale;
-  final Color paymentColor;
-  final bool compact;
-
-  const _SaleStatusAndWarrantySection({
-    required this.sale,
-    required this.paymentColor,
-    required this.compact,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: compact ? 12 : 16),
-        ResponsiveChipWrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            StatusPill(
-              label: sale.isInstallment ? 'Installment' : 'Direct',
-              color: paymentColor,
-            ),
-            if (sale.soldColors.isNotEmpty)
-              StatusPill(
-                label: 'Colors: ${sale.soldColors.join(', ')}',
-                color: Colors.indigo.shade700,
-              ),
-            if (sale.isInstallment && sale.installmentImagePaths.isNotEmpty)
-              StatusPill(
-                label: 'Docs: ${sale.installmentImagePaths.length}',
-                color: Colors.teal.shade700,
-              ),
-          ],
-        ),
-        if (sale.warranties.isNotEmpty) ...[
-          SizedBox(height: compact ? 12 : 16),
-          if (compact) ...[
-            Text(
-              'Warranty Remaining',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.35,
-                color: cs.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _WarrantyWrap(sale: sale),
-          ] else
-            Row(
+          : Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Warranty Remaining:',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _WarrantyWrap(sale: sale),
-                ),
+                Expanded(child: identity),
+                const SizedBox(width: 18),
+                Expanded(child: transaction),
               ],
             ),
+    );
+  }
+}
+
+class _Lines extends StatelessWidget {
+  final List<Widget> lines;
+
+  const _Lines(this.lines);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < lines.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          lines[i],
         ],
       ],
     );
   }
-}
-
-class _WarrantyWrap extends StatelessWidget {
-  final SaleRecord sale;
-
-  const _WarrantyWrap({
-    required this.sale,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ResponsiveChipWrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: sale.warranties.entries.map((entry) {
-        final remaining = _remainingWarrantyLabel(sale.soldAt, entry.value);
-        final expired = remaining == 'Expired';
-
-        return _WarrantyChip(
-          label: '${entry.key}: $remaining',
-          expired: expired,
-        );
-      }).toList(),
-    );
-  }
-}
-
-class _WarrantyChip extends StatelessWidget {
-  final String label;
-  final bool expired;
-
-  const _WarrantyChip({
-    required this.label,
-    required this.expired,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = expired ? Colors.red.shade700 : Colors.green.shade700;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha:0.12),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12.3,
-          fontWeight: FontWeight.w800,
-          color: color,
-        ),
-      ),
-    );
-  }
-}
-
-class _SaleCardDetails {
-  final String customerName;
-  final String customerPhone;
-  final String customerAddress;
-  final String paymentText;
-  final String docsCount;
-  final String formattedDate;
-
-  const _SaleCardDetails({
-    required this.customerName,
-    required this.customerPhone,
-    required this.customerAddress,
-    required this.paymentText,
-    required this.docsCount,
-    required this.formattedDate,
-  });
-
-  factory _SaleCardDetails.fromSale({
-    required SaleRecord sale,
-    required String formattedDate,
-  }) {
-    return _SaleCardDetails(
-      customerName: _fallbackText(sale.customerName),
-      customerPhone: _fallbackText(sale.customerPhone),
-      customerAddress: _fallbackText(sale.customerAddress),
-      paymentText: sale.isInstallment
-          ? 'Installment (${sale.installmentMonths ?? '-'} mo)'
-          : 'Direct',
-      docsCount: '${sale.installmentImagePaths.length}',
-      formattedDate: formattedDate,
-    );
-  }
-
-  static String _fallbackText(String? value) {
-    final trimmed = value?.trim() ?? '';
-    return trimmed.isEmpty ? 'Not provided' : trimmed;
-  }
-}
-
-String _remainingWarrantyLabel(DateTime soldAt, int months) {
-  final now = DateTime.now();
-  final expiry = _addMonths(soldAt, months);
-
-  if (!expiry.isAfter(now)) {
-    return 'Expired';
-  }
-
-  final diff = _differenceInMonthsAndDays(now, expiry);
-
-  if (diff.$1 > 0 && diff.$2 > 0) {
-    return '${diff.$1} mo ${diff.$2} day left';
-  }
-
-  if (diff.$1 > 0) {
-    return '${diff.$1} mo left';
-  }
-
-  if (diff.$2 > 0) {
-    return '${diff.$2} day left';
-  }
-
-  return 'Less than 1 day left';
-}
-
-(int, int) _differenceInMonthsAndDays(DateTime from, DateTime to) {
-  var months = (to.year - from.year) * 12 + (to.month - from.month);
-  var candidate = _addMonths(from, months);
-
-  if (candidate.isAfter(to)) {
-    months--;
-    candidate = _addMonths(from, months);
-  }
-
-  final days = to.difference(candidate).inDays;
-
-  return (months, days);
-}
-
-DateTime _addMonths(DateTime date, int monthsToAdd) {
-  final totalMonths = (date.year * 12 + date.month - 1) + monthsToAdd;
-  final newYear = totalMonths ~/ 12;
-  final newMonth = (totalMonths % 12) + 1;
-
-  final lastDayOfTargetMonth = DateTime(newYear, newMonth + 1, 0).day;
-  final newDay =
-      date.day > lastDayOfTargetMonth ? lastDayOfTargetMonth : date.day;
-
-  return DateTime(
-    newYear,
-    newMonth,
-    newDay,
-    date.hour,
-    date.minute,
-    date.second,
-    date.millisecond,
-    date.microsecond,
-  );
 }

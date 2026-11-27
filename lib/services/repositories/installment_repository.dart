@@ -9,11 +9,12 @@ import 'package:invenman/models/sale_record.dart';
 import 'package:invenman/app/core/app_exception.dart';
 import 'package:invenman/app/core/money_utils.dart';
 import 'package:invenman/app/core/domain_constants.dart';
+import 'package:invenman/app/core/date_time_utils.dart';
 import 'package:invenman/app/core/installment_calculator.dart';
 
 import 'package:invenman/services/database/app_database.dart';
+import 'package:invenman/services/installment/installment_ledger.dart';
 import 'package:invenman/services/repositories/history_repository.dart';
-
 
 class InstallmentDocumentSyncResult {
   final int saleRecordId;
@@ -29,33 +30,6 @@ class InstallmentDocumentSyncResult {
 
 class InstallmentRepository {
   const InstallmentRepository._();
-
-
-  static String _paymentRowStatus({
-    required DateTime dueDate,
-    required double amountDue,
-    required double amountPaid,
-  }) {
-    const epsilon = MoneyUtils.epsilon;
-    final today = InstallmentCalculator.nowUtc();
-
-    if (amountPaid >= amountDue - epsilon) return InstallmentPaymentStatuses.paid;
-    if (amountPaid > epsilon) return InstallmentPaymentStatuses.partial;
-    if (dueDate.isBefore(today)) return InstallmentPlanStatuses.overdue;
-    return InstallmentPaymentStatuses.pending;
-  }
-
-  static String resolvePaymentRowStatus({
-    required DateTime dueDate,
-    required double amountDue,
-    required double amountPaid,
-  }) {
-    return _paymentRowStatus(
-      dueDate: dueDate,
-      amountDue: amountDue,
-      amountPaid: amountPaid,
-    );
-  }
 
   static List<String> normalizeInstallmentImages(List<String> paths) {
     final seen = <String>{};
@@ -94,10 +68,10 @@ class InstallmentRepository {
     final totalAmount = MoneyUtils.round(sale.sellPrice * sale.quantitySold);
     final normalizedDownPayment = MoneyUtils.round(downPayment);
 
-    if (normalizedDownPayment <= 0) {
+    if (normalizedDownPayment < 0) {
       throw const AppException.validation(
         code: 'installment_plan_invalid_down_payment',
-        message: 'Down payment must be greater than zero.',
+        message: 'Down payment cannot be negative.',
       );
     }
 
@@ -108,17 +82,27 @@ class InstallmentRepository {
       );
     }
 
-    final financedAmount = MoneyUtils.round(totalAmount - normalizedDownPayment);
+    final financedAmount = MoneyUtils.round(
+      totalAmount - normalizedDownPayment,
+    );
     final durationMonths = sale.installmentMonths!;
     final scheduleAmounts =
-        InstallmentCalculator.buildWholeNumberScheduleAmounts(financedAmount, durationMonths);
+        InstallmentCalculator.buildWholeNumberScheduleAmounts(
+          financedAmount,
+          durationMonths,
+        );
 
-    final monthlyAmount =
-        scheduleAmounts.isNotEmpty ? scheduleAmounts.first : 0.0;
+    final monthlyAmount = scheduleAmounts.isNotEmpty
+        ? scheduleAmounts.first
+        : 0.0;
 
-    final nextDueDate = InstallmentCalculator.addMonths(sale.soldAt, 1);
-    final normalizedImages =
-        normalizeInstallmentImages(sale.installmentImagePaths);
+    // Schedule from the local calendar day of the sale, so a sale made after
+    // local midnight but before UTC midnight is not dated a day early.
+    final scheduleAnchor = DateTimeUtils.dateOnlyUtc(sale.soldAt.toLocal());
+    final nextDueDate = InstallmentCalculator.addMonths(scheduleAnchor, 1);
+    final normalizedImages = normalizeInstallmentImages(
+      sale.installmentImagePaths,
+    );
 
     final planId = await txn.insert('installment_plans', {
       'sale_record_id': saleRecordId,
@@ -145,10 +129,10 @@ class InstallmentRepository {
     });
 
     for (int i = 0; i < durationMonths; i++) {
-      final dueDate = InstallmentCalculator.addMonths(sale.soldAt, i + 1);
+      final dueDate = InstallmentCalculator.addMonths(scheduleAnchor, i + 1);
       final amountDue = scheduleAmounts[i];
 
-      final status = _paymentRowStatus(
+      final status = InstallmentLedger.paymentRowStatus(
         dueDate: dueDate,
         amountDue: amountDue,
         amountPaid: 0,
@@ -176,289 +160,21 @@ class InstallmentRepository {
       executor: txn,
     );
 
-    await recalculateInstallmentPlanTxn(txn, planId);
+    await InstallmentLedger.recalculatePlanTxn(txn, planId);
     return planId;
-  }
-
-  static Future<void> redistributeFuturePaymentsTxn(
-    sqflite.Transaction txn,
-    InstallmentPlan plan,
-    int anchorInstallmentNumber,
-  ) async {
-    final paymentMaps = await txn.query(
-      'installment_payments',
-      where: 'installment_plan_id = ?',
-      whereArgs: [plan.id],
-      orderBy: 'installment_number ASC',
-    );
-
-    if (paymentMaps.isEmpty) return;
-
-    final payments =
-        paymentMaps.map((map) => InstallmentPayment.fromMap(map)).toList();
-
-    double totalPaidTowardInstallments = 0.0;
-    for (final payment in payments) {
-      totalPaidTowardInstallments += payment.amountPaid;
-    }
-    totalPaidTowardInstallments = MoneyUtils.round(totalPaidTowardInstallments);
-
-    double financedRemaining =
-        MoneyUtils.round(plan.financedAmount - totalPaidTowardInstallments);
-    if (financedRemaining < 0) financedRemaining = 0;
-
-    double lockedOutstanding = 0.0;
-    final redistributable = <InstallmentPayment>[];
-
-    for (final payment in payments) {
-      final normalizedDue = MoneyUtils.whole(payment.amountDue);
-
-      final computedStatus = _paymentRowStatus(
-        dueDate: payment.dueDate,
-        amountDue: normalizedDue,
-        amountPaid: payment.amountPaid,
-      );
-
-      final isLocked = payment.installmentNumber <= anchorInstallmentNumber ||
-          computedStatus == InstallmentPaymentStatuses.paid;
-
-      if (isLocked) {
-        final outstanding = normalizedDue - payment.amountPaid;
-        if (outstanding > 0) {
-          lockedOutstanding += outstanding;
-        }
-
-        if ((normalizedDue - payment.amountDue).abs() > 0.009) {
-          await txn.update(
-            'installment_payments',
-            {
-              'amount_due': MoneyUtils.whole(normalizedDue),
-              'updated_at': InstallmentCalculator.nowUtc().toIso8601String(),
-            },
-            where: 'id = ?',
-            whereArgs: [payment.id],
-          );
-        }
-      } else {
-        redistributable.add(payment);
-      }
-    }
-
-    lockedOutstanding = MoneyUtils.round(lockedOutstanding);
-
-    double outstandingToAllocate =
-        MoneyUtils.round(financedRemaining - lockedOutstanding);
-
-    if (outstandingToAllocate < 0) {
-      outstandingToAllocate = 0;
-    }
-
-    final redistributedOutstanding = InstallmentCalculator.buildWholeNumberScheduleAmounts(
-      outstandingToAllocate,
-      redistributable.length,
-    );
-
-    for (int i = 0; i < redistributable.length; i++) {
-      final payment = redistributable[i];
-      final newAmountDue =
-          MoneyUtils.whole(payment.amountPaid + redistributedOutstanding[i]);
-
-      await txn.update(
-        'installment_payments',
-        {
-          'amount_due': newAmountDue,
-          'updated_at': InstallmentCalculator.nowUtc().toIso8601String(),
-        },
-        where: 'id = ?',
-        whereArgs: [payment.id],
-      );
-    }
-  }
-
-  static Future<void> recalculateInstallmentPlanTxn(
-    sqflite.Transaction txn,
-    int planId, {
-    int? anchorInstallmentNumber,
-  }) async {
-    final planMaps = await txn.query(
-      'installment_plans',
-      where: 'id = ?',
-      whereArgs: [planId],
-      limit: 1,
-    );
-
-    if (planMaps.isEmpty) return;
-
-    final plan = InstallmentPlan.fromMap(planMaps.first);
-
-    if (anchorInstallmentNumber != null) {
-      await redistributeFuturePaymentsTxn(
-        txn,
-        plan,
-        anchorInstallmentNumber,
-      );
-    }
-
-    final refreshedPaymentMaps = await txn.query(
-      'installment_payments',
-      where: 'installment_plan_id = ?',
-      whereArgs: [planId],
-      orderBy: 'installment_number ASC',
-    );
-
-    if (refreshedPaymentMaps.isEmpty) return;
-
-    final payments = refreshedPaymentMaps
-        .map((map) => InstallmentPayment.fromMap(map))
-        .toList();
-
-    final now = InstallmentCalculator.nowUtc();
-
-    double paymentRowsTotalPaid = 0.0;
-    for (final payment in payments) {
-      paymentRowsTotalPaid += payment.amountPaid;
-    }
-    paymentRowsTotalPaid = MoneyUtils.round(paymentRowsTotalPaid);
-
-    final totalPaid = MoneyUtils.round(plan.downPayment + paymentRowsTotalPaid);
-
-    double remainingBalance = MoneyUtils.round(plan.totalAmount - totalPaid);
-    if (remainingBalance < 0) remainingBalance = 0;
-
-    if (remainingBalance <= 0.009) {
-      for (final payment in payments) {
-        await txn.update(
-          'installment_payments',
-          {
-            'amount_due': MoneyUtils.whole(payment.amountDue),
-            'status': InstallmentPaymentStatuses.paid,
-            'updated_at': now.toIso8601String(),
-          },
-          where: 'id = ?',
-          whereArgs: [payment.id],
-        );
-      }
-    } else {
-      for (final payment in payments) {
-        final normalizedDue = MoneyUtils.whole(payment.amountDue);
-
-        final computedStatus = _paymentRowStatus(
-          dueDate: payment.dueDate,
-          amountDue: normalizedDue,
-          amountPaid: payment.amountPaid,
-        );
-
-        final shouldUpdateDue =
-            (normalizedDue - payment.amountDue).abs() > 0.009;
-        final shouldUpdateStatus = computedStatus != payment.status;
-
-        if (shouldUpdateDue || shouldUpdateStatus) {
-          await txn.update(
-            'installment_payments',
-            {
-              'amount_due': normalizedDue,
-              'status': computedStatus,
-              'updated_at': now.toIso8601String(),
-            },
-            where: 'id = ?',
-            whereArgs: [payment.id],
-          );
-        }
-      }
-    }
-
-    final finalPaymentMaps = await txn.query(
-      'installment_payments',
-      where: 'installment_plan_id = ?',
-      whereArgs: [planId],
-      orderBy: 'installment_number ASC',
-    );
-
-    final finalPayments = finalPaymentMaps
-        .map((map) => InstallmentPayment.fromMap(map))
-        .toList();
-
-    int paidMonths = 0;
-    int remainingMonths = 0;
-    DateTime? nextDueDate;
-    bool hasOverdue = false;
-    double nextMonthlyAmount = 0.0;
-
-    for (final payment in finalPayments) {
-      if (payment.status == InstallmentPaymentStatuses.paid) {
-        paidMonths++;
-      } else {
-        remainingMonths++;
-        nextDueDate ??= payment.dueDate;
-        nextMonthlyAmount = payment.amountDue;
-      }
-
-      if (payment.status == InstallmentPaymentStatuses.overdue) {
-        hasOverdue = true;
-      }
-    }
-
-    String planStatus;
-    if (remainingBalance <= 0.009) {
-      planStatus = InstallmentPlanStatuses.completed;
-      nextDueDate = null;
-      remainingMonths = 0;
-      paidMonths = plan.durationMonths;
-      nextMonthlyAmount = 0.0;
-    } else if (hasOverdue) {
-      planStatus = InstallmentPlanStatuses.overdue;
-    } else {
-      planStatus = InstallmentPlanStatuses.active;
-    }
-
-    await txn.update(
-      'installment_plans',
-      {
-        'paid_months': paidMonths,
-        'remaining_months': remainingMonths,
-        'total_paid': totalPaid,
-        'remaining_balance': remainingBalance,
-        'next_due_date': nextDueDate?.toIso8601String(),
-        'monthly_amount': MoneyUtils.whole(nextMonthlyAmount),
-        'status': planStatus,
-        'updated_at': now.toIso8601String(),
-      },
-      where: 'id = ?',
-      whereArgs: [planId],
-    );
-  }
-
-  static Future<void> refreshInstallmentStatuses() async {
-    final dbClient = await AppDatabase.db;
-
-    final planIds = await dbClient.query(
-      'installment_plans',
-      columns: ['id'],
-    );
-
-    if (planIds.isEmpty) return;
-
-    await dbClient.transaction((txn) async {
-      for (final row in planIds) {
-        final id = row['id'] as int?;
-        if (id != null) {
-          await recalculateInstallmentPlanTxn(txn, id);
-        }
-      }
-    });
   }
 
   static Future<List<InstallmentPlan>> fetchInstallmentPlans({
     String sortBy = 'next_due_asc',
   }) async {
-    await refreshInstallmentStatuses();
+    await InstallmentLedger.refreshOpenPlans();
 
     final dbClient = await AppDatabase.db;
 
     String orderBy;
     switch (sortBy) {
       case 'next_due_desc':
-        orderBy = 'next_due_date DESC, updated_at DESC';
+        orderBy = 'next_due_date IS NULL, next_due_date DESC, updated_at DESC';
         break;
       case 'customer':
         orderBy = 'customer_name COLLATE NOCASE ASC, updated_at DESC';
@@ -467,27 +183,24 @@ class InstallmentRepository {
         orderBy = 'item_name COLLATE NOCASE ASC, updated_at DESC';
         break;
       case 'status':
-        orderBy = 'status ASC, next_due_date ASC';
+        orderBy = 'status ASC, next_due_date IS NULL, next_due_date ASC';
         break;
       case 'latest':
         orderBy = 'created_at DESC';
         break;
       case 'next_due_asc':
       default:
-        orderBy = 'next_due_date ASC, updated_at DESC';
+        orderBy = 'next_due_date IS NULL, next_due_date ASC, updated_at DESC';
         break;
     }
 
-    final maps = await dbClient.query(
-      'installment_plans',
-      orderBy: orderBy,
-    );
+    final maps = await dbClient.query('installment_plans', orderBy: orderBy);
 
     return maps.map(InstallmentPlan.fromMap).toList();
   }
 
   static Future<InstallmentPlan?> fetchInstallmentPlanById(int id) async {
-    await refreshInstallmentStatuses();
+    await InstallmentLedger.refreshPlan(id);
 
     final dbClient = await AppDatabase.db;
 
@@ -505,9 +218,18 @@ class InstallmentRepository {
   static Future<InstallmentPlan?> fetchInstallmentPlanBySaleRecordId(
     int saleRecordId,
   ) async {
-    await refreshInstallmentStatuses();
-
     final dbClient = await AppDatabase.db;
+
+    final idRows = await dbClient.query(
+      'installment_plans',
+      columns: ['id'],
+      where: 'sale_record_id = ?',
+      whereArgs: [saleRecordId],
+      limit: 1,
+    );
+    final planId = idRows.isEmpty ? null : idRows.first['id'] as int?;
+    if (planId == null) return null;
+    await InstallmentLedger.refreshPlan(planId);
 
     final maps = await dbClient.query(
       'installment_plans',
@@ -523,7 +245,7 @@ class InstallmentRepository {
   static Future<List<InstallmentPayment>> fetchInstallmentPayments(
     int installmentPlanId,
   ) async {
-    await refreshInstallmentStatuses();
+    await InstallmentLedger.refreshPlan(installmentPlanId);
 
     final dbClient = await AppDatabase.db;
 
@@ -535,6 +257,25 @@ class InstallmentRepository {
     );
 
     return maps.map(InstallmentPayment.fromMap).toList();
+  }
+
+  /// All payment rows grouped by plan, in one query. Callers are expected to
+  /// have refreshed statuses already (fetchInstallmentPlans does).
+  static Future<Map<int, List<InstallmentPayment>>>
+  fetchPaymentsGroupedByPlan() async {
+    final dbClient = await AppDatabase.db;
+
+    final maps = await dbClient.query(
+      'installment_payments',
+      orderBy: 'installment_plan_id ASC, installment_number ASC',
+    );
+
+    final grouped = <int, List<InstallmentPayment>>{};
+    for (final map in maps) {
+      final payment = InstallmentPayment.fromMap(map);
+      grouped.putIfAbsent(payment.installmentPlanId, () => []).add(payment);
+    }
+    return grouped;
   }
 
   static Future<InstallmentDocumentSyncResult> syncInstallmentDocumentsTxn(
@@ -571,9 +312,7 @@ class InstallmentRepository {
 
     await txn.update(
       'sale_records',
-      {
-        'installment_image_paths_json': encodedImages,
-      },
+      {'installment_image_paths_json': encodedImages},
       where: 'id = ?',
       whereArgs: [saleRecordId],
     );
@@ -593,10 +332,7 @@ class InstallmentRepository {
       if (installmentPlanId != null) {
         await txn.update(
           'installment_plans',
-          {
-            'image_paths_json': encodedImages,
-            'updated_at': nowIso,
-          },
+          {'image_paths_json': encodedImages, 'updated_at': nowIso},
           where: 'id = ?',
           whereArgs: [installmentPlanId],
         );
@@ -606,7 +342,8 @@ class InstallmentRepository {
     await HistoryRepository.logHistory(
       itemName: sale.itemName,
       action: 'Installment Documents Updated',
-      details: 'Installment Documents Updated. Count: ${normalizedImages.length}',
+      details:
+          'Installment Documents Updated. Count: ${normalizedImages.length}',
       executor: txn,
     );
 
@@ -615,54 +352,5 @@ class InstallmentRepository {
       installmentPlanId: installmentPlanId,
       imagePaths: normalizedImages,
     );
-  }
-
-  static Future<void> normalizeExistingInstallmentValues(
-    sqflite.DatabaseExecutor db,
-  ) async {
-    final planMaps = await db.query(
-      'installment_plans',
-      columns: ['id'],
-    );
-
-    if (planMaps.isEmpty) return;
-
-    for (final row in planMaps) {
-      final id = row['id'] as int?;
-      if (id == null) continue;
-
-      final paymentMaps = await db.query(
-        'installment_payments',
-        where: 'installment_plan_id = ?',
-        whereArgs: [id],
-        orderBy: 'installment_number ASC',
-      );
-
-      for (final paymentMap in paymentMaps) {
-        final payment = InstallmentPayment.fromMap(paymentMap);
-
-        final normalizedDue = MoneyUtils.whole(payment.amountDue);
-
-        final normalizedPaid = MoneyUtils.round(payment.amountPaid);
-
-        if ((normalizedDue - payment.amountDue).abs() > 0.009 ||
-            (normalizedPaid - payment.amountPaid).abs() > 0.009) {
-          await db.update(
-            'installment_payments',
-            {
-              'amount_due': normalizedDue,
-              'amount_paid': normalizedPaid,
-              'updated_at': InstallmentCalculator.nowUtc().toIso8601String(),
-            },
-            where: 'id = ?',
-            whereArgs: [payment.id],
-          );
-        }
-      }
-
-      if (db is sqflite.Transaction) {
-        await recalculateInstallmentPlanTxn(db, id);
-      }
-    }
   }
 }

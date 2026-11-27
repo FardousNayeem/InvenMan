@@ -38,7 +38,8 @@ class Item {
     final imagePathsJson = map['image_paths_json'] as String? ?? '[]';
     final colorsJson = map['colors_json'] as String? ?? '[]';
 
-    final decodedWarranties = jsonDecode(warrantiesJson) as Map<String, dynamic>;
+    final decodedWarranties =
+        jsonDecode(warrantiesJson) as Map<String, dynamic>;
     final decodedImagePaths = jsonDecode(imagePathsJson) as List<dynamic>;
     final decodedColors = jsonDecode(colorsJson) as List<dynamic>;
 

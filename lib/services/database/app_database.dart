@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, visibleForTesting;
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
@@ -16,10 +17,10 @@ class AppDatabase {
   static bool _isInitialized = false;
 
   static const String databaseName = 'inventory.db';
-  static const int databaseVersion = 13;
+  static const int databaseVersion = 15;
 
   static NormalizeExistingInstallmentValues?
-      _normalizeExistingInstallmentValues;
+  _normalizeExistingInstallmentValues;
 
   static void registerNormalizeExistingInstallmentValues(
     NormalizeExistingInstallmentValues callback,
@@ -112,6 +113,29 @@ class AppDatabase {
             normalizeExistingInstallmentValues:
                 _normalizeExistingInstallmentValues ?? _noopNormalize,
           );
+        },
+      ),
+    );
+  }
+
+  /// Swaps in a fresh in-memory database so tests never touch app storage.
+  @visibleForTesting
+  static Future<void> useInMemoryDatabaseForTesting() async {
+    await close();
+    if (!_isInitialized) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      _isInitialized = true;
+    }
+    _db = await databaseFactoryFfi.openDatabase(
+      sqflite.inMemoryDatabasePath,
+      options: sqflite.OpenDatabaseOptions(
+        version: databaseVersion,
+        singleInstance: false,
+        onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+        onCreate: (db, version) async {
+          await createDbTables(db);
+          await ensureDbIndexes(db);
         },
       ),
     );

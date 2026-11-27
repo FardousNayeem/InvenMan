@@ -1,9 +1,85 @@
 import 'package:sqflite/sqflite.dart' as sqflite;
 
+import 'package:invenman/models/shop_profile.dart';
+
 typedef NowIsoString = String Function();
-typedef NormalizeExistingInstallmentValues = Future<void> Function(
-  sqflite.DatabaseExecutor db,
-);
+typedef NormalizeExistingInstallmentValues =
+    Future<void> Function(sqflite.DatabaseExecutor db);
+
+const String _shopProfileTableSql = """
+  CREATE TABLE IF NOT EXISTS shop_profile (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    shop_name TEXT NOT NULL DEFAULT '',
+    tagline TEXT NOT NULL DEFAULT '',
+    owner_name TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    address TEXT NOT NULL DEFAULT '',
+    website TEXT NOT NULL DEFAULT '',
+    tax_id TEXT NOT NULL DEFAULT '',
+    logo_path TEXT,
+    accent_color INTEGER NOT NULL DEFAULT 4281027196,
+    letterhead_layout TEXT NOT NULL DEFAULT 'left'
+      CHECK (letterhead_layout IN ('left', 'center')),
+    paper_format TEXT NOT NULL DEFAULT 'a4'
+      CHECK (paper_format IN ('a4', 'receipt80')),
+    currency_label TEXT NOT NULL DEFAULT 'Tk',
+    invoice_prefix TEXT NOT NULL DEFAULT 'INV',
+    next_invoice_number INTEGER NOT NULL DEFAULT 1
+      CHECK (next_invoice_number > 0),
+    invoice_terms TEXT NOT NULL DEFAULT '',
+    invoice_footer TEXT NOT NULL DEFAULT '',
+    show_warranty INTEGER NOT NULL DEFAULT 1,
+    email_mode TEXT NOT NULL DEFAULT 'app'
+      CHECK (email_mode IN ('app', 'smtp')),
+    email_buyer INTEGER NOT NULL DEFAULT 1,
+    email_shop_copy INTEGER NOT NULL DEFAULT 1,
+    smtp_host TEXT NOT NULL DEFAULT '',
+    smtp_port INTEGER NOT NULL DEFAULT 465,
+    smtp_security TEXT NOT NULL DEFAULT 'ssl'
+      CHECK (smtp_security IN ('ssl', 'starttls')),
+    smtp_username TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+  )
+""";
+
+const String _invoicesTableSql = """
+  CREATE TABLE IF NOT EXISTS invoices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    invoice_number TEXT NOT NULL UNIQUE,
+    sale_record_id INTEGER UNIQUE,
+    issued_at TEXT NOT NULL,
+    snapshot_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'issued'
+      CHECK (status IN ('issued', 'void')),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (sale_record_id) REFERENCES sale_records(id) ON DELETE SET NULL
+  )
+""";
+
+const String _invoiceDeliveriesTableSql = """
+  CREATE TABLE IF NOT EXISTS invoice_deliveries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    invoice_id INTEGER NOT NULL,
+    recipient TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('buyer', 'shop')),
+    status TEXT NOT NULL DEFAULT 'pending'
+      CHECK (status IN ('pending', 'sent', 'failed')),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    sent_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+  )
+""";
+
+Future<void> createInvoiceTables(sqflite.DatabaseExecutor db) async {
+  await db.execute(_shopProfileTableSql);
+  await db.execute(_invoicesTableSql);
+  await db.execute(_invoiceDeliveriesTableSql);
+}
 
 Future<void> createDbTables(sqflite.Database db) async {
   await db.execute('''
@@ -38,6 +114,7 @@ Future<void> createDbTables(sqflite.Database db) async {
       customer_name TEXT,
       customer_phone TEXT,
       customer_address TEXT,
+      customer_email TEXT,
       payment_type TEXT NOT NULL DEFAULT 'direct'
         CHECK (payment_type IN ('direct', 'installment')),
       installment_months INTEGER
@@ -109,6 +186,8 @@ Future<void> createDbTables(sqflite.Database db) async {
       meta TEXT
     )
   ''');
+
+  await createInvoiceTables(db);
 }
 
 Future<void> ensureDbIndexes(sqflite.DatabaseExecutor db) async {
@@ -193,6 +272,12 @@ Future<void> ensureDbIndexes(sqflite.DatabaseExecutor db) async {
 
   await _ensureIndex(
     db,
+    'idx_invoice_deliveries_status',
+    'CREATE INDEX idx_invoice_deliveries_status ON invoice_deliveries(status)',
+  );
+
+  await _ensureIndex(
+    db,
     'idx_history_entries_created_at',
     'CREATE INDEX idx_history_entries_created_at ON history_entries(created_at)',
   );
@@ -203,7 +288,8 @@ Future<void> runDbMigrations(
   int oldVersion,
   int newVersion, {
   required NowIsoString nowIsoString,
-  required NormalizeExistingInstallmentValues normalizeExistingInstallmentValues,
+  required NormalizeExistingInstallmentValues
+  normalizeExistingInstallmentValues,
 }) async {
   if (oldVersion < 10) {
     await _migrateToV10(
@@ -229,13 +315,22 @@ Future<void> runDbMigrations(
     await _migrateToV13(db);
   }
 
+  if (oldVersion < 14) {
+    await _migrateToV14(db);
+  }
+
+  if (oldVersion < 15) {
+    await _migrateToV15(db);
+  }
+
   await ensureDbIndexes(db);
 }
 
 Future<void> _migrateToV10(
   sqflite.Database db, {
   required NowIsoString nowIsoString,
-  required NormalizeExistingInstallmentValues normalizeExistingInstallmentValues,
+  required NormalizeExistingInstallmentValues
+  normalizeExistingInstallmentValues,
 }) async {
   await db.transaction((txn) async {
     final hasItems = await _tableExists(txn, 'items');
@@ -259,14 +354,44 @@ Future<void> _migrateToV10(
         )
       ''');
     } else {
-      await _ensureColumn(txn, 'items', 'description', "TEXT NOT NULL DEFAULT ''");
+      await _ensureColumn(
+        txn,
+        'items',
+        'description',
+        "TEXT NOT NULL DEFAULT ''",
+      );
       await _ensureColumn(txn, 'items', 'brand', "TEXT NOT NULL DEFAULT ''");
-      await _ensureColumn(txn, 'items', 'colors_json', "TEXT NOT NULL DEFAULT '[]'");
+      await _ensureColumn(
+        txn,
+        'items',
+        'colors_json',
+        "TEXT NOT NULL DEFAULT '[]'",
+      );
       await _ensureColumn(txn, 'items', 'supplier', "TEXT NOT NULL DEFAULT ''");
-      await _ensureColumn(txn, 'items', 'warranties_json', "TEXT NOT NULL DEFAULT '{}'");
-      await _ensureColumn(txn, 'items', 'image_paths_json', "TEXT NOT NULL DEFAULT '[]'");
-      await _ensureColumn(txn, 'items', 'created_at', "TEXT NOT NULL DEFAULT ''");
-      await _ensureColumn(txn, 'items', 'updated_at', "TEXT NOT NULL DEFAULT ''");
+      await _ensureColumn(
+        txn,
+        'items',
+        'warranties_json',
+        "TEXT NOT NULL DEFAULT '{}'",
+      );
+      await _ensureColumn(
+        txn,
+        'items',
+        'image_paths_json',
+        "TEXT NOT NULL DEFAULT '[]'",
+      );
+      await _ensureColumn(
+        txn,
+        'items',
+        'created_at',
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await _ensureColumn(
+        txn,
+        'items',
+        'updated_at',
+        "TEXT NOT NULL DEFAULT ''",
+      );
     }
 
     final hasSaleRecords = await _tableExists(txn, 'sale_records');
@@ -329,7 +454,12 @@ Future<void> _migrateToV10(
         'warranties_json',
         "TEXT NOT NULL DEFAULT '{}'",
       );
-      await _ensureColumn(txn, 'sale_records', 'sold_at', "TEXT NOT NULL DEFAULT ''");
+      await _ensureColumn(
+        txn,
+        'sale_records',
+        'sold_at',
+        "TEXT NOT NULL DEFAULT ''",
+      );
     }
 
     final hasInstallmentPlans = await _tableExists(txn, 'installment_plans');
@@ -384,11 +514,24 @@ Future<void> _migrateToV10(
         'total_paid',
         'REAL NOT NULL DEFAULT 0',
       );
-      await _ensureColumn(txn, 'installment_plans', 'created_at', "TEXT NOT NULL DEFAULT ''");
-      await _ensureColumn(txn, 'installment_plans', 'updated_at', "TEXT NOT NULL DEFAULT ''");
+      await _ensureColumn(
+        txn,
+        'installment_plans',
+        'created_at',
+        "TEXT NOT NULL DEFAULT ''",
+      );
+      await _ensureColumn(
+        txn,
+        'installment_plans',
+        'updated_at',
+        "TEXT NOT NULL DEFAULT ''",
+      );
     }
 
-    final hasInstallmentPayments = await _tableExists(txn, 'installment_payments');
+    final hasInstallmentPayments = await _tableExists(
+      txn,
+      'installment_payments',
+    );
     if (!hasInstallmentPayments) {
       await txn.execute('''
         CREATE TABLE installment_payments (
@@ -453,11 +596,17 @@ Future<void> _migrateToV10(
 Future<void> _migrateToV11(
   sqflite.Database db, {
   required NowIsoString nowIsoString,
-  required NormalizeExistingInstallmentValues normalizeExistingInstallmentValues,
+  required NormalizeExistingInstallmentValues
+  normalizeExistingInstallmentValues,
 }) async {
   await db.transaction((txn) async {
     await _ensureColumn(txn, 'items', 'brand', "TEXT NOT NULL DEFAULT ''");
-    await _ensureColumn(txn, 'items', 'colors_json', "TEXT NOT NULL DEFAULT '[]'");
+    await _ensureColumn(
+      txn,
+      'items',
+      'colors_json',
+      "TEXT NOT NULL DEFAULT '[]'",
+    );
     await _ensureColumn(
       txn,
       'sale_records',
@@ -524,10 +673,7 @@ Future<void> _migrateToV11(
           imagesJson.isNotEmpty) {
         await txn.update(
           'installment_plans',
-          {
-            'image_paths_json': imagesJson,
-            'updated_at': nowIsoString(),
-          },
+          {'image_paths_json': imagesJson, 'updated_at': nowIsoString()},
           where: 'id = ?',
           whereArgs: [planId],
         );
@@ -557,13 +703,24 @@ Future<void> _migrateToV12(sqflite.Database db) async {
 
 Future<void> _migrateToV13(sqflite.Database db) async {
   await db.transaction((txn) async {
-    await _ensureColumn(
-      txn,
-      'history_entries',
-      'meta',
-      'TEXT',
-    );
+    await _ensureColumn(txn, 'history_entries', 'meta', 'TEXT');
   });
+}
+
+Future<void> _migrateToV14(sqflite.Database db) async {
+  await db.transaction((txn) async {
+    await _ensureColumn(txn, 'sale_records', 'customer_email', 'TEXT');
+    await createInvoiceTables(txn);
+  });
+}
+
+/// The theme moved from teal to ink blue. Profiles still on the old default
+/// follow it; a colour the owner picked is kept.
+Future<void> _migrateToV15(sqflite.Database db) async {
+  await db.execute(
+    'UPDATE shop_profile SET accent_color = ? WHERE accent_color = ?',
+    [ShopProfile.defaultAccent, ShopProfile.legacyDefaultAccent],
+  );
 }
 
 Future<void> _backfillMissingTimestamps(
@@ -572,20 +729,27 @@ Future<void> _backfillMissingTimestamps(
 ) async {
   final nowIso = nowIsoString();
 
-  await db.execute("""
+  await db.execute(
+    """
     UPDATE items
     SET created_at = COALESCE(NULLIF(created_at, ''), ?),
         updated_at = COALESCE(NULLIF(updated_at, ''), COALESCE(NULLIF(created_at, ''), ?))
     WHERE created_at IS NULL OR created_at = '' OR updated_at IS NULL OR updated_at = ''
-  """, [nowIso, nowIso]);
+  """,
+    [nowIso, nowIso],
+  );
 
-  await db.execute("""
+  await db.execute(
+    """
     UPDATE sale_records
     SET sold_at = COALESCE(NULLIF(sold_at, ''), ?)
     WHERE sold_at IS NULL OR sold_at = ''
-  """, [nowIso]);
+  """,
+    [nowIso],
+  );
 
-  await db.execute("""
+  await db.execute(
+    """
     UPDATE installment_plans
     SET created_at = COALESCE(NULLIF(created_at, ''), ?),
         updated_at = COALESCE(NULLIF(updated_at, ''), COALESCE(NULLIF(created_at, ''), ?)),
@@ -593,26 +757,31 @@ Future<void> _backfillMissingTimestamps(
     WHERE created_at IS NULL OR created_at = ''
        OR updated_at IS NULL OR updated_at = ''
        OR start_date IS NULL OR start_date = ''
-  """, [nowIso, nowIso, nowIso]);
+  """,
+    [nowIso, nowIso, nowIso],
+  );
 
-  await db.execute("""
+  await db.execute(
+    """
     UPDATE installment_payments
     SET created_at = COALESCE(NULLIF(created_at, ''), ?),
         updated_at = COALESCE(NULLIF(updated_at, ''), COALESCE(NULLIF(created_at, ''), ?))
     WHERE created_at IS NULL OR created_at = '' OR updated_at IS NULL OR updated_at = ''
-  """, [nowIso, nowIso]);
+  """,
+    [nowIso, nowIso],
+  );
 
-  await db.execute("""
+  await db.execute(
+    """
     UPDATE history_entries
     SET created_at = COALESCE(NULLIF(created_at, ''), ?)
     WHERE created_at IS NULL OR created_at = ''
-  """, [nowIso]);
+  """,
+    [nowIso],
+  );
 }
 
-Future<bool> _tableExists(
-  sqflite.DatabaseExecutor db,
-  String tableName,
-) async {
+Future<bool> _tableExists(sqflite.DatabaseExecutor db, String tableName) async {
   final result = await db.rawQuery(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1",
     [tableName],
@@ -643,10 +812,7 @@ Future<void> _ensureColumn(
   }
 }
 
-Future<bool> _indexExists(
-  sqflite.DatabaseExecutor db,
-  String indexName,
-) async {
+Future<bool> _indexExists(sqflite.DatabaseExecutor db, String indexName) async {
   final result = await db.rawQuery(
     "SELECT name FROM sqlite_master WHERE type = 'index' AND name = ? LIMIT 1",
     [indexName],

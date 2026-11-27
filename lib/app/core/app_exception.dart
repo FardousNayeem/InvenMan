@@ -18,35 +18,23 @@ class AppException implements Exception {
     required this.kind,
   });
 
-  const AppException.validation({
-    required this.code,
-    required this.message,
-  }) : kind = AppExceptionKind.validation;
+  const AppException.validation({required this.code, required this.message})
+    : kind = AppExceptionKind.validation;
 
-  const AppException.notFound({
-    required this.code,
-    required this.message,
-  }) : kind = AppExceptionKind.notFound;
+  const AppException.notFound({required this.code, required this.message})
+    : kind = AppExceptionKind.notFound;
 
-  const AppException.conflict({
-    required this.code,
-    required this.message,
-  }) : kind = AppExceptionKind.conflict;
+  const AppException.conflict({required this.code, required this.message})
+    : kind = AppExceptionKind.conflict;
 
-  const AppException.storage({
-    required this.code,
-    required this.message,
-  }) : kind = AppExceptionKind.storage;
+  const AppException.storage({required this.code, required this.message})
+    : kind = AppExceptionKind.storage;
 
-  const AppException.backup({
-    required this.code,
-    required this.message,
-  }) : kind = AppExceptionKind.backup;
+  const AppException.backup({required this.code, required this.message})
+    : kind = AppExceptionKind.backup;
 
-  const AppException.unknown({
-    required this.code,
-    required this.message,
-  }) : kind = AppExceptionKind.unknown;
+  const AppException.unknown({required this.code, required this.message})
+    : kind = AppExceptionKind.unknown;
 
   @override
   String toString() => message;

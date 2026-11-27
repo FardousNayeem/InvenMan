@@ -70,14 +70,16 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
                 borderRadius: BorderRadius.circular(radius),
                 border: Border.all(
                   color: _hovered
-                      ? widget.color.withValues(alpha:0.35)
+                      ? widget.color.withValues(alpha: 0.35)
                       : cs.outlineVariant,
                 ),
                 boxShadow: [
                   BoxShadow(
                     blurRadius: _hovered ? 24 : 18,
                     offset: Offset(0, _hovered ? 12 : 8),
-                    color: Colors.black.withValues(alpha:_hovered ? 0.075 : 0.05),
+                    color: Colors.black.withValues(
+                      alpha: _hovered ? 0.075 : 0.05,
+                    ),
                   ),
                 ],
               ),
@@ -105,10 +107,7 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _HistoryCardHeader(
-                entry: widget.entry,
-                color: widget.color,
-              ),
+              _HistoryCardHeader(entry: widget.entry, color: widget.color),
               const SizedBox(height: 12),
               widget.details,
             ],
@@ -175,8 +174,9 @@ class _HistoryCardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final actionLabel = entry.action.trim().isEmpty ? 'Event' : entry.action;
-    final itemName =
-        entry.itemName.trim().isEmpty ? 'Unknown item' : entry.itemName;
+    final itemName = entry.itemName.trim().isEmpty
+        ? 'Unknown item'
+        : entry.itemName;
 
     return Wrap(
       spacing: 8,
@@ -186,7 +186,7 @@ class _HistoryCardHeader extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: color.withValues(alpha:0.13),
+            color: color.withValues(alpha: 0.13),
             borderRadius: BorderRadius.circular(AppUi.pillRadius),
           ),
           child: Text(
@@ -214,9 +214,7 @@ class _HistoryCardHeader extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: compact ? 220 : 340,
-                ),
+                constraints: BoxConstraints(maxWidth: compact ? 220 : 340),
                 child: Text(
                   itemName,
                   maxLines: compact ? 2 : 1,
@@ -259,23 +257,10 @@ class _HistoryTimelineRail extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            color.withValues(alpha:0.24),
-            color.withValues(alpha:isDangerAction ? 0.17 : 0.12),
-          ],
-        ),
-        border: Border.all(
-          color: color.withValues(alpha:0.35),
-        ),
+        color: color.withValues(alpha: isDangerAction ? 0.16 : 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Icon(
-        icon,
-        color: color,
-        size: iconSize,
-      ),
+      child: Icon(icon, color: color, size: iconSize),
     );
   }
 }
@@ -297,22 +282,18 @@ class _HistoryTimestampPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    final dateText = dateFormat.format(createdAt);
-    final timeText = timeFormat.format(createdAt);
+    // Stored in UTC; shown in the device's time zone like the day headers.
+    final local = createdAt.toLocal();
+    final dateText = dateFormat.format(local);
+    final timeText = timeFormat.format(local);
 
     if (compact) {
       return Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
-          _TimeChip(
-            icon: Icons.calendar_today_rounded,
-            text: dateText,
-          ),
-          _TimeChip(
-            icon: Icons.schedule_rounded,
-            text: timeText,
-          ),
+          _TimeChip(icon: Icons.calendar_today_rounded, text: dateText),
+          _TimeChip(icon: Icons.schedule_rounded, text: timeText),
         ],
       );
     }
@@ -321,8 +302,8 @@ class _HistoryTimestampPanel extends StatelessWidget {
       width: 112,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest.withValues(alpha:0.78),
-        borderRadius: BorderRadius.circular(18),
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(AppUi.innerRadius),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -356,10 +337,7 @@ class _TimeChip extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const _TimeChip({
-    required this.icon,
-    required this.text,
-  });
+  const _TimeChip({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -369,16 +347,12 @@ class _TimeChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppUi.controlRadius),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 14,
-            color: cs.onSurfaceVariant,
-          ),
+          Icon(icon, size: 14, color: cs.onSurfaceVariant),
           const SizedBox(width: 6),
           Text(
             text,

@@ -1,4 +1,5 @@
 import 'package:invenman/app/actions/sell_item_action.dart';
+import 'package:invenman/app/actions/void_sale_action.dart';
 import 'package:invenman/models/item.dart';
 import 'package:invenman/models/sale_record.dart';
 import 'package:invenman/services/repositories/sale_repository.dart';
@@ -25,13 +26,14 @@ class SalesService {
   // writes sale history, and may create installment records transactionally.
   // ---------------------------------------------------------------------------
 
-  static Future<void> sellItem({
+  static Future<SaleOutcome> sellItem({
     required Item item,
     required int quantitySold,
     required double sellPricePerUnit,
     String? customerName,
     String? customerPhone,
     String? customerAddress,
+    String? customerEmail,
     required String paymentType,
     int? installmentMonths,
     double? downPayment,
@@ -45,11 +47,24 @@ class SalesService {
       customerName: customerName,
       customerPhone: customerPhone,
       customerAddress: customerAddress,
+      customerEmail: customerEmail,
       paymentType: paymentType,
       installmentMonths: installmentMonths,
       downPayment: downPayment,
       soldColors: soldColors,
       installmentImagePaths: installmentImagePaths,
+    );
+  }
+
+  static Future<void> voidSale({
+    required int saleRecordId,
+    required bool restock,
+    String? reason,
+  }) {
+    return VoidSaleAction.execute(
+      saleRecordId: saleRecordId,
+      restock: restock,
+      reason: reason,
     );
   }
 }

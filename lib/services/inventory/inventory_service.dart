@@ -1,5 +1,6 @@
 import 'package:invenman/app/actions/create_item_action.dart';
 import 'package:invenman/app/actions/delete_item_action.dart';
+import 'package:invenman/app/actions/restock_item_action.dart';
 import 'package:invenman/app/actions/update_item_action.dart';
 import 'package:invenman/models/item.dart';
 import 'package:invenman/services/repositories/item_repository.dart';
@@ -41,5 +42,19 @@ class InventoryService {
 
   static Future<void> deleteItem(int id, String name) {
     return DeleteItemAction.execute(id, name);
+  }
+
+  static Future<void> restockItem({
+    required int itemId,
+    required int quantityAdded,
+    double? costPrice,
+    String? note,
+  }) {
+    return RestockItemAction.execute(
+      itemId: itemId,
+      quantityAdded: quantityAdded,
+      costPrice: costPrice,
+      note: note,
+    );
   }
 }

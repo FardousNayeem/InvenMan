@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:invenman/theme/app_sort_button.dart';
 import 'package:invenman/theme/app_top_bar_buttons.dart';
+import 'package:invenman/theme/app_ui.dart';
 
 class HistoryTopControls extends StatelessWidget {
   final String sortBy;
@@ -81,10 +82,7 @@ class HistoryTopControls extends StatelessWidget {
             ),
           ],
           SizedBox(height: gap),
-          HistoryFilterBar(
-            selectedValue: filterBy,
-            onChanged: onFilterChanged,
-          ),
+          HistoryFilterBar(selectedValue: filterBy, onChanged: onFilterChanged),
         ],
       );
     }
@@ -127,10 +125,7 @@ class HistoryTopControls extends StatelessWidget {
           ],
         ),
         SizedBox(height: gap),
-        HistoryFilterBar(
-          selectedValue: filterBy,
-          onChanged: onFilterChanged,
-        ),
+        HistoryFilterBar(selectedValue: filterBy, onChanged: onFilterChanged),
       ],
     );
   }
@@ -149,14 +144,14 @@ class HistorySortControl extends StatelessWidget {
   String _label(String value) {
     switch (value) {
       case 'oldest':
-        return 'Oldest First';
+        return 'Oldest first';
       case 'action':
-        return 'Action Type';
+        return 'Event type';
       case 'item':
-        return 'Item Name';
+        return 'Item name';
       case 'latest':
       default:
-        return 'Latest First';
+        return 'Newest first';
     }
   }
 
@@ -168,10 +163,10 @@ class HistorySortControl extends StatelessWidget {
       labelBuilder: _label,
       onSelected: (selected) => onChanged(selected),
       items: const [
-        PopupMenuItem(value: 'latest', child: Text('Latest First')),
-        PopupMenuItem(value: 'oldest', child: Text('Oldest First')),
-        PopupMenuItem(value: 'action', child: Text('Action Type')),
-        PopupMenuItem(value: 'item', child: Text('Item Name')),
+        PopupMenuItem(value: 'latest', child: Text('Newest first')),
+        PopupMenuItem(value: 'oldest', child: Text('Oldest first')),
+        PopupMenuItem(value: 'action', child: Text('Event type')),
+        PopupMenuItem(value: 'item', child: Text('Item name')),
       ],
     );
   }
@@ -197,7 +192,7 @@ class HistorySearchBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppUi.innerRadius),
         border: Border.all(color: cs.outlineVariant),
       ),
       child: Row(
@@ -261,11 +256,12 @@ class HistoryFilterBar extends StatelessWidget {
   static const _filters = <(String, String)>[
     ('all', 'All'),
     ('added', 'Added'),
-    ('edited', 'Edited'),
+    ('edited', 'Edits and restocks'),
     ('sold', 'Sold'),
     ('installment', 'Installments'),
     ('payment', 'Payments'),
-    ('deleted', 'Deleted'),
+    ('deleted', 'Deleted or voided'),
+    ('other', 'Other'),
   ];
 
   @override
@@ -277,7 +273,7 @@ class HistoryFilterBar extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: _filters.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (_, index) {
           final filter = _filters[index];
           final value = filter.$1;
@@ -299,7 +295,7 @@ class HistoryFilterBar extends StatelessWidget {
             ),
             visualDensity: VisualDensity.compact,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppUi.controlRadius),
             ),
           );
         },

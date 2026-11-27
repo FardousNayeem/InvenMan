@@ -26,26 +26,26 @@ class SensitiveValueText extends StatelessWidget {
 
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 180),
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: child,
-      ),
+      transitionBuilder: (child, animation) =>
+          FadeTransition(opacity: animation, child: child),
       layoutBuilder: (currentChild, previousChildren) {
         return Align(
           alignment: Alignment.centerLeft,
           child: Stack(
             alignment: Alignment.centerLeft,
-            children: [
-              ...previousChildren,
-              if (currentChild != null) currentChild,
-            ],
+            children: [...previousChildren, ?currentChild],
           ),
         );
       },
       child: Text(
         hideSensitive ? hiddenText : visibleText,
         key: ValueKey('${hideSensitive}_$visibleText'),
-        style: style,
+        // Neutral colour while hidden: a red value would still reveal a loss.
+        style: hideSensitive
+            ? (style ?? const TextStyle()).copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              )
+            : style,
         maxLines: maxLines,
         overflow: overflow,
         textAlign: textAlign ?? TextAlign.start,

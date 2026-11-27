@@ -98,3 +98,43 @@ class BackupManifest {
     );
   }
 }
+
+/// How an imported backup meets the data already on this device.
+enum ImportMode { append, replace }
+
+/// Automatic backup files written to the backup folder. Manual backups saved
+/// through the save dialog never match either prefix.
+enum AutoBackupKind {
+  daily('invenman_auto_', 7),
+  beforeRestore('invenman_before_restore_', 3);
+
+  final String filePrefix;
+
+  /// How many of this kind are kept; older ones are deleted.
+  final int keep;
+
+  const AutoBackupKind(this.filePrefix, this.keep);
+}
+
+class AutoBackupResult {
+  final String? path;
+  final String? error;
+
+  const AutoBackupResult.saved(String this.path) : error = null;
+
+  const AutoBackupResult.failed(String this.error) : path = null;
+
+  bool get ok => path != null;
+}
+
+class AutoBackupStatus {
+  final bool enabled;
+  final DateTime? lastRunAt;
+  final String folderPath;
+
+  const AutoBackupStatus({
+    required this.enabled,
+    required this.lastRunAt,
+    required this.folderPath,
+  });
+}

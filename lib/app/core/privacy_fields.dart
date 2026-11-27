@@ -19,6 +19,10 @@ class PrivacyFields {
     'phone',
     'address',
     'supplier',
+    'collected',
+    'total',
+    'note',
+    'reason',
   };
 
   static bool isSensitiveLabel(String label) {
@@ -26,8 +30,6 @@ class PrivacyFields {
 
     if (normalized.isEmpty) return false;
 
-    return sensitiveLabels.any(
-      (sensitive) => normalized.contains(sensitive),
-    );
+    return sensitiveLabels.any((sensitive) => normalized.contains(sensitive));
   }
 }

@@ -4,11 +4,7 @@ class MetaText extends StatelessWidget {
   final String label;
   final String value;
 
-  const MetaText({
-    super.key,
-    required this.label,
-    required this.value,
-  });
+  const MetaText({super.key, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {

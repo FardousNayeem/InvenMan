@@ -19,27 +19,24 @@ class AppTopBarIconButton extends StatelessWidget {
 
     return Tooltip(
       message: tooltip,
-      child: SizedBox(
-        width: 50,
-        height: 50,
+      // Fills the parent row height so it lines up with the sort and add
+      // controls; 44 is the floor when no height is given.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: onPressed,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppUi.controlRadius),
             child: Ink(
               decoration: BoxDecoration(
                 color: cs.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppUi.controlRadius),
                 border: Border.all(color: cs.outlineVariant),
                 boxShadow: AppUi.softShadow,
               ),
               child: Center(
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: cs.onSurfaceVariant,
-                ),
+                child: Icon(icon, size: 20, color: cs.onSurfaceVariant),
               ),
             ),
           ),
@@ -67,10 +64,14 @@ class AppTopBarAddButton extends StatelessWidget {
       label: Text(label),
       style: FilledButton.styleFrom(
         elevation: 0,
-        minimumSize: const Size(0, 50),
+        // Infinite min height is clamped to the parent's height, so the
+        // button matches the row instead of overflowing it.
+        minimumSize: const Size(0, double.infinity),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppUi.controlRadius),
         ),
         textStyle: const TextStyle(
           fontSize: 14,

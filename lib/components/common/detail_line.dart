@@ -29,17 +29,11 @@ class DetailLine extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final hideSensitive = context.watch<PrivacyProvider>().hideSensitiveValues;
 
-    if (isSensitive && hideSensitive) {
-      return Text(
-        '••••',
-        style: TextStyle(
-          fontSize: 13.4,
-          height: 1.4,
-          color: cs.onSurface,
-          fontWeight: FontWeight.w700,
-        ),
-      );
-    }
+    // Hidden values keep their label but lose their colour, so red or green
+    // cannot reveal a loss or profit.
+    final effectiveColor = isSensitive && hideSensitive
+        ? cs.onSurfaceVariant
+        : valueColor;
 
     final textWidget = isSensitive
         ? SensitiveValueText(
@@ -47,7 +41,7 @@ class DetailLine extends StatelessWidget {
             style: TextStyle(
               fontSize: 13.4,
               height: 1.4,
-              color: valueColor ?? cs.onSurface,
+              color: effectiveColor ?? cs.onSurface,
               fontWeight: FontWeight.w700,
             ),
           )
@@ -56,14 +50,15 @@ class DetailLine extends StatelessWidget {
             style: TextStyle(
               fontSize: 13.4,
               height: 1.4,
-              color: valueColor ?? cs.onSurface,
+              color: effectiveColor ?? cs.onSurface,
               fontWeight: FontWeight.w700,
             ),
           );
 
     return Row(
-      crossAxisAlignment:
-          multiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment: multiline
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         ConstrainedBox(
           constraints: BoxConstraints(minWidth: labelMinWidth),

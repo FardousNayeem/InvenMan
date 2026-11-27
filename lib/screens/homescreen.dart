@@ -3,7 +3,11 @@ import 'package:provider/provider.dart';
 
 import 'package:invenman/app/providers/privacy_provider.dart';
 import 'package:invenman/app/providers/theme_provider.dart';
+import 'package:invenman/components/home/app_bottom_nav.dart';
+import 'package:invenman/components/home/home_drawer.dart';
+import 'package:invenman/screens/analytics_screen.dart';
 import 'package:invenman/screens/settings_screen.dart';
+import 'package:invenman/screens/shop_profile_screen.dart';
 import 'package:invenman/screens/historyscreen.dart';
 import 'package:invenman/screens/installmentsscreen.dart';
 import 'package:invenman/screens/inventoryscreen.dart';
@@ -18,81 +22,71 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
-  int _refreshToken = 0;
+  static const int _analyticsTab = 3;
 
-  void _handleDataChanged() {
+  int _currentIndex = 0;
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Analytics reads every sale, so it is built only once first opened.
+  bool _analyticsOpened = false;
+
+  void _selectTab(int index) {
+    if (_currentIndex == index) return;
     setState(() {
-      _refreshToken++;
+      _currentIndex = index;
+      if (index == _analyticsTab) _analyticsOpened = true;
     });
   }
 
-  _PageMeta get _pageMeta {
-    switch (_currentIndex) {
-      case 0:
-        return const _PageMeta(
-          title: 'Inventory',
-          subtitle: 'Stock, sourcing, pricing, and product records',
-          icon: Icons.inventory_2_rounded,
-        );
-      case 1:
-        return const _PageMeta(
-          title: 'Sales',
-          subtitle: 'Transactions, buyers, payment type, and warranty snapshots',
-          icon: Icons.point_of_sale_rounded,
-        );
-      case 2:
-        return const _PageMeta(
-          title: 'Installments',
-          subtitle: 'Due dates, balances, monthly progress, and overdue plans',
-          icon: Icons.calendar_month_rounded,
-        );
-      case 3:
-      default:
-        return const _PageMeta(
-          title: 'History',
-          subtitle: 'Every addition, edit, sale, deletion, and payment trail',
-          icon: Icons.history_rounded,
-        );
+  Future<void> _onDrawerSelected(int index) async {
+    final navigator = Navigator.of(context);
+    _scaffoldKey.currentState?.closeEndDrawer();
+
+    if (index < homeTabs.length) {
+      _selectTab(index);
+      return;
     }
+
+    final Widget page = index == homeTabs.length
+        ? const ShopProfileScreen()
+        : const SettingsScreen();
+    await navigator.push(MaterialPageRoute(builder: (_) => page));
   }
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
     final privacyProvider = context.watch<PrivacyProvider>();
-    final isDark = themeProvider.themeMode == ThemeMode.dark;
+    final isDark = themeProvider.isDarkIn(context);
     final hideSensitive = privacyProvider.hideSensitiveValues;
     final cs = Theme.of(context).colorScheme;
     final width = MediaQuery.of(context).size.width;
     final isCompactHeader = width < 560;
 
+    // Pages stay mounted and reload on DataChanges themselves, so search
+    // text, sort and scroll survive an edit elsewhere.
     final screens = [
-      InventoryPage(
-        key: ValueKey('inventory_$_refreshToken'),
-        onDataChanged: _handleDataChanged,
-      ),
-      SalesPage(
-        key: ValueKey('sales_$_refreshToken'),
-        refreshToken: _refreshToken,
-      ),
-      InstallmentsPage(
-        key: ValueKey('installments_$_refreshToken'),
-        refreshToken: _refreshToken,
-        onDataChanged: _handleDataChanged,
-      ),
-      HistoryPage(
-        key: ValueKey('history_$_refreshToken'),
-        refreshToken: _refreshToken,
-      ),
+      const InventoryPage(),
+      const SalesPage(),
+      const InstallmentsPage(),
+      _analyticsOpened ? const AnalyticsPage() : const SizedBox.shrink(),
+      const HistoryPage(),
     ];
 
-    final pageMeta = _pageMeta;
+    final pageMeta = homeTabs[_currentIndex];
 
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: cs.surface,
+      endDrawer: HomeDrawer(
+        selectedIndex: _currentIndex,
+        onSelected: _onDrawerSelected,
+      ),
       appBar: AppBar(
         titleSpacing: isCompactHeader ? 12 : 16,
+        // The menu lives on the right; stop AppBar adding its own end-drawer
+        // button so ours stays styled with the other header buttons.
+        automaticallyImplyActions: false,
         toolbarHeight: isCompactHeader ? 72 : 82,
         title: AnimatedSwitcher(
           duration: const Duration(milliseconds: 220),
@@ -111,21 +105,23 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Row(
             key: ValueKey(_currentIndex),
             children: [
-              Container(
-                width: isCompactHeader ? 36 : 40,
-                height: isCompactHeader ? 36 : 40,
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(isCompactHeader ? 12 : 14),
-                  border: Border.all(color: cs.outlineVariant),
+              if (!isCompactHeader) ...[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppUi.innerRadius),
+                    border: Border.all(color: cs.outlineVariant),
+                  ),
+                  child: Icon(
+                    pageMeta.icon,
+                    size: 20,
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
-                child: Icon(
-                  pageMeta.icon,
-                  size: isCompactHeader ? 18 : 20,
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-              SizedBox(width: isCompactHeader ? 10 : 12),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -160,179 +156,91 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         actions: [
-          Padding(
-            padding: EdgeInsets.only(
-              right: isCompactHeader ? 6 : 8,
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(isCompactHeader ? 14 : 16),
-                boxShadow: AppUi.softShadow,
-              ),
-              child: SizedBox(
-                width: isCompactHeader ? 38 : 42,
-                height: isCompactHeader ? 38 : 42,
-                child: IconButton.filledTonal(
-                  tooltip: hideSensitive
-                      ? 'Show sensitive values'
-                      : 'Hide sensitive values',
-                  style: IconButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    backgroundColor: cs.surfaceContainerHighest,
-                    foregroundColor: cs.onSurface,
-                  ),
-                  onPressed: () async {
-                    final wasHidden = hideSensitive;
-                    await privacyProvider.toggleSensitiveVisibility();
+          _HeaderButton(
+            compact: isCompactHeader,
+            tooltip: hideSensitive
+                ? 'Show prices and customers'
+                : 'Hide prices and customers',
+            onPressed: () async {
+              final wasHidden = hideSensitive;
+              await privacyProvider.toggleSensitiveVisibility();
 
-                    if (!context.mounted) return;
+              if (!context.mounted) return;
 
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          wasHidden
-                              ? 'Sensitive values are now visible.'
-                              : 'Sensitive values are now hidden.',
-                        ),
-                      ),
-                    );
-                  },
-                  icon: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    transitionBuilder: (child, animation) =>
-                        ScaleTransition(scale: animation, child: child),
-                    child: Icon(
-                      hideSensitive
-                          ? Icons.visibility_off_rounded
-                          : Icons.visibility_rounded,
-                      size: isCompactHeader ? 19 : 21,
-                      key: ValueKey(hideSensitive),
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      wasHidden
+                          ? 'Prices and customers shown.'
+                          : 'Prices and customers hidden.',
                     ),
                   ),
-                ),
-              ),
+                );
+            },
+            icon: _SwapIcon(
+              icon: hideSensitive
+                  ? Icons.visibility_off_rounded
+                  : Icons.visibility_rounded,
+              state: hideSensitive,
+              compact: isCompactHeader,
             ),
           ),
-          Padding(
-            padding: EdgeInsets.only(
-              right: isCompactHeader ? 10 : 12,
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(isCompactHeader ? 14 : 16),
-                boxShadow: AppUi.softShadow,
-              ),
-              child: SizedBox(
-                width: isCompactHeader ? 38 : 42,
-                height: isCompactHeader ? 38 : 42,
-                child: IconButton.filledTonal(
-                  tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
-                  style: IconButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    backgroundColor: cs.surfaceContainerHighest,
-                    foregroundColor: cs.onSurface,
-                  ),
-                  onPressed: () => themeProvider.toggleTheme(),
-                  icon: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    transitionBuilder: (child, animation) =>
-                        ScaleTransition(scale: animation, child: child),
-                    child: Icon(
-                      isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                      size: isCompactHeader ? 19 : 21,
-                      key: ValueKey(isDark),
-                    ),
-                  ),
-                ),
-              ),
+          _HeaderButton(
+            compact: isCompactHeader,
+            tooltip: isDark ? 'Light theme' : 'Dark theme',
+            onPressed: () => themeProvider.toggleTheme(context),
+            icon: _SwapIcon(
+              icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+              state: isDark,
+              compact: isCompactHeader,
             ),
           ),
-          Padding(
-            padding: EdgeInsets.only(
-              right: isCompactHeader ? 6 : 8,
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(isCompactHeader ? 14 : 16),
-                boxShadow: AppUi.softShadow,
-              ),
-              child: SizedBox(
-                width: isCompactHeader ? 38 : 42,
-                height: isCompactHeader ? 38 : 42,
-                child: IconButton.filledTonal(
-                  tooltip: 'Settings',
-                  style: IconButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    backgroundColor: cs.surfaceContainerHighest,
-                    foregroundColor: cs.onSurface,
-                  ),
-                  onPressed: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => SettingsScreen(
-                          onDataChanged: _handleDataChanged,
-                        ),
-                      ),
-                    );
-                  },
-                  icon: Icon(
-                    Icons.settings_rounded,
-                    size: isCompactHeader ? 19 : 21,
-                  ),
-                ),
-              ),
-            ),
+          _HeaderButton(
+            compact: isCompactHeader,
+            tooltip: 'Settings',
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+            icon: Icon(Icons.settings_rounded, size: isCompactHeader ? 19 : 21),
+          ),
+          // Opens the end drawer; sits to the right of Settings.
+          _HeaderButton(
+            compact: isCompactHeader,
+            tooltip: 'Menu',
+            shadow: false,
+            rightPadding: isCompactHeader ? 10 : 12,
+            onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+            icon: Icon(Icons.menu_rounded, size: isCompactHeader ? 19 : 21),
           ),
         ],
       ),
       body: SafeArea(
         top: false,
         bottom: false,
-        child: IndexedStack(
-          index: _currentIndex,
-          children: screens,
-        ),
+        child: IndexedStack(index: _currentIndex, children: screens),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(AppUi.cardRadius),
             boxShadow: AppUi.shellShadow,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: NavigationBar(
+            borderRadius: BorderRadius.circular(AppUi.cardRadius),
+            child: AppBottomNav(
               selectedIndex: _currentIndex,
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              animationDuration: const Duration(milliseconds: 220),
-              onDestinationSelected: (index) {
-                if (_currentIndex == index) return;
-                setState(() => _currentIndex = index);
-              },
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.inventory_2_outlined),
-                  selectedIcon: Icon(Icons.inventory_2_rounded),
-                  label: 'Inventory',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.point_of_sale_outlined),
-                  selectedIcon: Icon(Icons.point_of_sale_rounded),
-                  label: 'Sales',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.calendar_month_outlined),
-                  selectedIcon: Icon(Icons.calendar_month_rounded),
-                  label: 'Installments',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.history_outlined),
-                  selectedIcon: Icon(Icons.history_rounded),
-                  label: 'History',
-                ),
+              onSelected: _selectTab,
+              items: [
+                for (final page in homeTabs)
+                  AppNavItem(
+                    label: page.title,
+                    icon: page.outlinedIcon,
+                    selectedIcon: page.icon,
+                  ),
               ],
             ),
           ),
@@ -342,14 +250,77 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _PageMeta {
-  final String title;
-  final String subtitle;
-  final IconData icon;
+class _HeaderButton extends StatelessWidget {
+  final bool compact;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final Widget icon;
+  final bool shadow;
+  final double? rightPadding;
 
-  const _PageMeta({
-    required this.title,
-    required this.subtitle,
+  const _HeaderButton({
+    required this.compact,
+    required this.tooltip,
+    required this.onPressed,
     required this.icon,
+    this.shadow = true,
+    this.rightPadding,
   });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final size = compact ? 38.0 : 42.0;
+
+    Widget button = SizedBox(
+      width: size,
+      height: size,
+      child: IconButton.filledTonal(
+        tooltip: tooltip,
+        style: IconButton.styleFrom(
+          padding: EdgeInsets.zero,
+          backgroundColor: cs.surfaceContainerHighest,
+          foregroundColor: cs.onSurface,
+        ),
+        onPressed: onPressed,
+        icon: icon,
+      ),
+    );
+    if (shadow) {
+      button = DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(compact ? 14 : 16),
+          boxShadow: AppUi.softShadow,
+        ),
+        child: button,
+      );
+    }
+    return Padding(
+      padding: EdgeInsets.only(right: rightPadding ?? (compact ? 6 : 8)),
+      child: button,
+    );
+  }
+}
+
+/// Icon that scales between two states, for the privacy and theme toggles.
+class _SwapIcon extends StatelessWidget {
+  final IconData icon;
+  final bool state;
+  final bool compact;
+
+  const _SwapIcon({
+    required this.icon,
+    required this.state,
+    required this.compact,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 180),
+      transitionBuilder: (child, animation) =>
+          ScaleTransition(scale: animation, child: child),
+      child: Icon(icon, size: compact ? 19 : 21, key: ValueKey(state)),
+    );
+  }
 }

@@ -1,5 +1,5 @@
 import 'package:invenman/services/database/app_database.dart';
-import 'package:invenman/services/repositories/installment_repository.dart';
+import 'package:invenman/services/installment/installment_ledger.dart';
 
 class DBHelper {
   const DBHelper._();
@@ -10,7 +10,7 @@ class DBHelper {
     if (_registeredDatabaseCallbacks) return;
 
     AppDatabase.registerNormalizeExistingInstallmentValues(
-      InstallmentRepository.normalizeExistingInstallmentValues,
+      InstallmentLedger.normalizeExistingInstallmentValues,
     );
 
     _registeredDatabaseCallbacks = true;

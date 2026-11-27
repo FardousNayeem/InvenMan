@@ -88,10 +88,7 @@ class UpdateInstallmentDocumentsAction {
     final updatedPaths = List<String>.from(sale.installmentImagePaths)
       ..removeWhere((path) => path == imagePath);
 
-    return bySaleRecordId(
-      saleRecordId: saleRecordId,
-      imagePaths: updatedPaths,
-    );
+    return bySaleRecordId(saleRecordId: saleRecordId, imagePaths: updatedPaths);
   }
 
   static Future<InstallmentDocumentSyncResult> removeByInstallmentPlanId({

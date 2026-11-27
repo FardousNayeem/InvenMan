@@ -26,7 +26,7 @@ class AppSortButton<T> extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: AppSurfaceCard(
-        radius: 20,
+        radius: AppUi.cardRadius,
         padding: EdgeInsets.zero,
         backgroundColor: cs.surfaceContainerLow,
         child: SizedBox(
@@ -37,7 +37,7 @@ class AppSortButton<T> extends StatelessWidget {
             padding: EdgeInsets.zero,
             position: PopupMenuPosition.under,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppUi.innerRadius),
             ),
             onSelected: onSelected,
             itemBuilder: (_) => items,
@@ -45,11 +45,7 @@ class AppSortButton<T> extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
                 children: [
-                  Icon(
-                    icon,
-                    size: 18,
-                    color: cs.onSurfaceVariant,
-                  ),
+                  Icon(icon, size: 18, color: cs.onSurfaceVariant),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

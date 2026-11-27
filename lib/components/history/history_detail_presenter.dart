@@ -7,14 +7,12 @@ import 'package:invenman/app/core/privacy_fields.dart';
 import 'package:invenman/app/core/date_time_utils.dart';
 import 'package:invenman/app/providers/privacy_provider.dart';
 import 'package:invenman/models/history.dart';
+import 'package:invenman/theme/app_ui.dart';
 
 class HistoryDetailPresenter extends StatelessWidget {
   final HistoryEntry entry;
 
-  const HistoryDetailPresenter({
-    super.key,
-    required this.entry,
-  });
+  const HistoryDetailPresenter({super.key, required this.entry});
 
   static const Set<String> _dateLabels = {
     'date',
@@ -38,10 +36,7 @@ class HistoryDetailPresenter extends StatelessWidget {
     return _dateLabels.contains(label.trim().toLowerCase());
   }
 
-  String _formatDisplayValue({
-    required String label,
-    required String value,
-  }) {
+  String _formatDisplayValue({required String label, required String value}) {
     final trimmedValue = value.trim();
 
     if (!_isDateLabel(label)) {
@@ -57,14 +52,21 @@ class HistoryDetailPresenter extends StatelessWidget {
     return DateTimeUtils.compactDate(parsed);
   }
 
-  List<_HistoryDetailRow> _parseRows({
-    required bool hideSensitive,
-  }) {
-    final parts = entry.details
-        .split(',')
-        .map((part) => part.trim())
-        .where((part) => part.isNotEmpty)
-        .toList();
+  List<_HistoryDetailRow> _parseRows({required bool hideSensitive}) {
+    // Details are "Label: value" pairs joined by ", ". A piece without a
+    // colon right after a labelled piece is the rest of that value (for
+    // example "Customer: Rahim, Uttara"), so it is merged back before masking.
+    final parts = <String>[];
+    for (final raw in entry.details.split(',')) {
+      final part = raw.trim();
+      if (part.isEmpty) continue;
+
+      if (!part.contains(':') && parts.isNotEmpty && parts.last.contains(':')) {
+        parts[parts.length - 1] = '${parts.last}, $part';
+      } else {
+        parts.add(part);
+      }
+    }
 
     return parts.map((part) {
       final index = part.indexOf(':');
@@ -72,10 +74,7 @@ class HistoryDetailPresenter extends StatelessWidget {
       if (index == -1) {
         return _HistoryDetailRow(
           label: '',
-          value: _maskLooseText(
-            part,
-            hideSensitive: hideSensitive,
-          ),
+          value: _maskLooseText(part, hideSensitive: hideSensitive),
           isSensitive: false,
           hideWholeField: false,
         );
@@ -96,20 +95,14 @@ class HistoryDetailPresenter extends StatelessWidget {
 
       return _HistoryDetailRow(
         label: label,
-        value: _formatDisplayValue(
-          label: label,
-          value: rawValue,
-        ),
+        value: _formatDisplayValue(label: label, value: rawValue),
         isSensitive: sensitive,
         hideWholeField: false,
       );
     }).toList();
   }
 
-  String _maskLooseText(
-    String text, {
-    required bool hideSensitive,
-  }) {
+  String _maskLooseText(String text, {required bool hideSensitive}) {
     if (!hideSensitive) return _formatLooseDates(text);
 
     var masked = _formatLooseDates(text);
@@ -120,33 +113,21 @@ class HistoryDetailPresenter extends StatelessWidget {
       RegExp(r'\bsell\b\s*:?\s*[-]?\d+(\.\d+)?', caseSensitive: false),
       RegExp(r'\bsold at\b\s*:?\s*[-]?\d+(\.\d+)?', caseSensitive: false),
       RegExp(r'\bpaid\b\s*:?\s*[-]?\d+(\.\d+)?', caseSensitive: false),
-      RegExp(
-        r'\bdown payment\b\s*:?\s*[-]?\d+(\.\d+)?',
-        caseSensitive: false,
-      ),
+      RegExp(r'\bdown payment\b\s*:?\s*[-]?\d+(\.\d+)?', caseSensitive: false),
       RegExp(
         r'\bmonthly approx\b\s*:?\s*[-]?\d+(\.\d+)?',
         caseSensitive: false,
       ),
       RegExp(r'\bmonthly\b\s*:?\s*[-]?\d+(\.\d+)?', caseSensitive: false),
-      RegExp(
-        r'\btotal amount\b\s*:?\s*[-]?\d+(\.\d+)?',
-        caseSensitive: false,
-      ),
+      RegExp(r'\btotal amount\b\s*:?\s*[-]?\d+(\.\d+)?', caseSensitive: false),
       RegExp(r'\btotal\b\s*:?\s*[-]?\d+(\.\d+)?', caseSensitive: false),
       RegExp(r'\bfinanced\b\s*:?\s*[-]?\d+(\.\d+)?', caseSensitive: false),
       RegExp(
         r'\bremaining balance\b\s*:?\s*[-]?\d+(\.\d+)?',
         caseSensitive: false,
       ),
-      RegExp(
-        r'\bremaining\b\s*:?\s*[-]?\d+(\.\d+)?',
-        caseSensitive: false,
-      ),
-      RegExp(
-        r'\bcollected\b\s*:?\s*[-]?\d+(\.\d+)?',
-        caseSensitive: false,
-      ),
+      RegExp(r'\bremaining\b\s*:?\s*[-]?\d+(\.\d+)?', caseSensitive: false),
+      RegExp(r'\bcollected\b\s*:?\s*[-]?\d+(\.\d+)?', caseSensitive: false),
     ];
 
     for (final pattern in patterns) {
@@ -182,10 +163,7 @@ class HistoryDetailPresenter extends StatelessWidget {
 
     if (rows.isEmpty) {
       return Text(
-        _maskLooseText(
-          entry.details,
-          hideSensitive: hideSensitive,
-        ),
+        _maskLooseText(entry.details, hideSensitive: hideSensitive),
         style: TextStyle(
           fontSize: 14.0,
           height: 1.45,
@@ -201,10 +179,7 @@ class HistoryDetailPresenter extends StatelessWidget {
 
         final double maxChipWidth = compact
             ? double.infinity
-            : math.min(
-                math.max(constraints.maxWidth * 0.34, 180),
-                300,
-              );
+            : math.min(math.max(constraints.maxWidth * 0.34, 180), 300);
 
         return Wrap(
           spacing: 8,
@@ -252,7 +227,7 @@ class _HistoryInfoChip extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: cs.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppUi.controlRadius),
           ),
           child: _isLooseOnly
               ? Text(
@@ -261,8 +236,9 @@ class _HistoryInfoChip extends StatelessWidget {
                     fontSize: compact ? 12.8 : 13.2,
                     height: 1.35,
                     color: row.isSensitive ? cs.onSurface : cs.onSurfaceVariant,
-                    fontWeight:
-                        row.isSensitive ? FontWeight.w700 : FontWeight.w600,
+                    fontWeight: row.isSensitive
+                        ? FontWeight.w700
+                        : FontWeight.w600,
                   ),
                 )
               : _ChipDetailLine(

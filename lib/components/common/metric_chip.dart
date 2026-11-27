@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:invenman/components/common/sensitive_value_text.dart';
+import 'package:invenman/theme/app_ui.dart';
 
 class MetricChip extends StatelessWidget {
   final IconData icon;
@@ -28,7 +29,7 @@ class MetricChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(AppUi.controlRadius),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -46,19 +47,23 @@ class MetricChip extends StatelessWidget {
           if (isSensitive)
             SensitiveValueText(
               visibleText: sensitiveText!,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: valueColor ?? cs.onSurface,
+              style: AppUi.figure(
+                TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: valueColor ?? cs.onSurface,
+                ),
               ),
             )
           else
             Text(
               valueText!,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: valueColor ?? cs.onSurface,
+              style: AppUi.figure(
+                TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: valueColor ?? cs.onSurface,
+                ),
               ),
             ),
         ],

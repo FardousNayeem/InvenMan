@@ -71,8 +71,9 @@ class InstallmentPlan {
       customerName: map['customer_name'] as String?,
       customerPhone: map['customer_phone'] as String?,
       customerAddress: map['customer_address'] as String?,
-      installmentImagePaths:
-          decodedInstallmentImages.map((e) => e.toString()).toList(),
+      installmentImagePaths: decodedInstallmentImages
+          .map((e) => e.toString())
+          .toList(),
       totalAmount: (map['total_amount'] as num).toDouble(),
       downPayment: (map['down_payment'] as num).toDouble(),
       financedAmount: (map['financed_amount'] as num).toDouble(),

@@ -14,6 +14,7 @@ class SaleRecord {
   final String? customerName;
   final String? customerPhone;
   final String? customerAddress;
+  final String? customerEmail;
 
   final String paymentType;
   final int? installmentMonths;
@@ -37,6 +38,7 @@ class SaleRecord {
     this.customerName,
     this.customerPhone,
     this.customerAddress,
+    this.customerEmail,
     required this.paymentType,
     this.installmentMonths,
     this.soldColors = const [],
@@ -53,7 +55,8 @@ class SaleRecord {
     final installmentImagesJson =
         map['installment_image_paths_json'] as String? ?? '[]';
 
-    final decodedWarranties = jsonDecode(warrantiesJson) as Map<String, dynamic>;
+    final decodedWarranties =
+        jsonDecode(warrantiesJson) as Map<String, dynamic>;
     final decodedSoldColors = jsonDecode(soldColorsJson) as List<dynamic>;
     final decodedInstallmentImages =
         jsonDecode(installmentImagesJson) as List<dynamic>;
@@ -70,11 +73,13 @@ class SaleRecord {
       customerName: map['customer_name'] as String?,
       customerPhone: map['customer_phone'] as String?,
       customerAddress: map['customer_address'] as String?,
+      customerEmail: map['customer_email'] as String?,
       paymentType: (map['payment_type'] as String?) ?? PaymentTypes.direct,
       installmentMonths: map['installment_months'] as int?,
       soldColors: decodedSoldColors.map((e) => e.toString()).toList(),
-      installmentImagePaths:
-          decodedInstallmentImages.map((e) => e.toString()).toList(),
+      installmentImagePaths: decodedInstallmentImages
+          .map((e) => e.toString())
+          .toList(),
       warranties: decodedWarranties.map(
         (key, value) => MapEntry(key, (value as num).toInt()),
       ),
@@ -95,6 +100,7 @@ class SaleRecord {
       'customer_name': customerName,
       'customer_phone': customerPhone,
       'customer_address': customerAddress,
+      'customer_email': customerEmail,
       'payment_type': paymentType,
       'installment_months': installmentMonths,
       'sold_colors_json': jsonEncode(soldColors),
@@ -116,6 +122,7 @@ class SaleRecord {
     String? customerName,
     String? customerPhone,
     String? customerAddress,
+    String? customerEmail,
     String? paymentType,
     int? installmentMonths,
     List<String>? soldColors,
@@ -135,6 +142,7 @@ class SaleRecord {
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
       customerAddress: customerAddress ?? this.customerAddress,
+      customerEmail: customerEmail ?? this.customerEmail,
       paymentType: paymentType ?? this.paymentType,
       installmentMonths: installmentMonths ?? this.installmentMonths,
       soldColors: soldColors ?? this.soldColors,

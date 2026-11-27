@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:invenman/theme/app_ui.dart';
 
 class MetaInlineChip extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const MetaInlineChip({
-    super.key,
-    required this.icon,
-    required this.text,
-  });
+  const MetaInlineChip({super.key, required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +15,7 @@ class MetaInlineChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppUi.controlRadius),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

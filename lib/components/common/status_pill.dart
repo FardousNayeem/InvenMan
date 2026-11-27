@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:invenman/theme/app_ui.dart';
 
 class StatusPill extends StatelessWidget {
   final String label;
@@ -17,8 +18,8 @@ class StatusPill extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color.withValues(alpha:0.12),
-        borderRadius: BorderRadius.circular(999),
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppUi.pillRadius),
       ),
       child: Text(
         label,

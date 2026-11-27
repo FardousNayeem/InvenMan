@@ -5,10 +5,7 @@ import 'package:invenman/theme/app_ui.dart';
 class HistoryGroupHeader extends StatelessWidget {
   final String title;
 
-  const HistoryGroupHeader({
-    super.key,
-    required this.title,
-  });
+  const HistoryGroupHeader({super.key, required this.title});
 
   @override
   Widget build(BuildContext context) {

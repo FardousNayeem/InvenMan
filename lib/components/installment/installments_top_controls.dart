@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+
+import 'package:invenman/controllers/installments_controller.dart';
 import 'package:invenman/theme/app_sort_button.dart';
 import 'package:invenman/theme/app_top_bar_buttons.dart';
+import 'package:invenman/theme/app_ui.dart';
 
 class InstallmentsTopControls extends StatelessWidget {
   final String sortBy;
+  final InstallmentStatusFilter statusFilter;
+  final ValueChanged<InstallmentStatusFilter> onStatusFilterChanged;
   final bool isSearchActive;
   final bool isSortExpanded;
   final TextEditingController searchController;
@@ -15,6 +20,8 @@ class InstallmentsTopControls extends StatelessWidget {
   const InstallmentsTopControls({
     super.key,
     required this.sortBy,
+    required this.statusFilter,
+    required this.onStatusFilterChanged,
     required this.isSearchActive,
     required this.isSortExpanded,
     required this.searchController,
@@ -24,8 +31,24 @@ class InstallmentsTopControls extends StatelessWidget {
     required this.onCancelSearch,
   });
 
-    @override
+  @override
   Widget build(BuildContext context) {
+    final gap = MediaQuery.of(context).size.width < 760 ? 8.0 : 10.0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildSearchAndSort(context),
+        SizedBox(height: gap),
+        _InstallmentStatusFilterBar(
+          selected: statusFilter,
+          onChanged: onStatusFilterChanged,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSearchAndSort(BuildContext context) {
     final compact = MediaQuery.of(context).size.width < 760;
     final rowHeight = compact ? 46.0 : 52.0;
     final gap = compact ? 8.0 : 10.0;
@@ -129,18 +152,18 @@ class _InstallmentsSortControl extends StatelessWidget {
   String _label(String value) {
     switch (value) {
       case 'next_due_desc':
-        return 'Next Due Farthest';
+        return 'Next due farthest';
       case 'customer':
-        return 'Customer Name';
+        return 'Customer name';
       case 'item':
-        return 'Item Name';
+        return 'Item name';
       case 'status':
-        return 'Plan Status';
+        return 'Plan status';
       case 'latest':
-        return 'Latest Created';
+        return 'Newest first';
       case 'next_due_asc':
       default:
-        return 'Next Due Soonest';
+        return 'Next due soonest';
     }
   }
 
@@ -152,12 +175,12 @@ class _InstallmentsSortControl extends StatelessWidget {
       labelBuilder: _label,
       onSelected: (selected) => onChanged(selected),
       items: const [
-        PopupMenuItem(value: 'next_due_asc', child: Text('Next Due Soonest')),
-        PopupMenuItem(value: 'next_due_desc', child: Text('Next Due Farthest')),
-        PopupMenuItem(value: 'customer', child: Text('Customer Name')),
-        PopupMenuItem(value: 'item', child: Text('Item Name')),
-        PopupMenuItem(value: 'status', child: Text('Plan Status')),
-        PopupMenuItem(value: 'latest', child: Text('Latest Created')),
+        PopupMenuItem(value: 'next_due_asc', child: Text('Next due soonest')),
+        PopupMenuItem(value: 'next_due_desc', child: Text('Next due farthest')),
+        PopupMenuItem(value: 'customer', child: Text('Customer name')),
+        PopupMenuItem(value: 'item', child: Text('Item name')),
+        PopupMenuItem(value: 'status', child: Text('Plan status')),
+        PopupMenuItem(value: 'latest', child: Text('Newest first')),
       ],
     );
   }
@@ -182,7 +205,7 @@ class _InstallmentsSearchBarControl extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppUi.innerRadius),
         border: Border.all(color: cs.outlineVariant),
       ),
       child: Row(
@@ -228,6 +251,55 @@ class _InstallmentsSearchBarControl extends StatelessWidget {
             icon: const Icon(Icons.close_rounded, size: 20),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _InstallmentStatusFilterBar extends StatelessWidget {
+  final InstallmentStatusFilter selected;
+  final ValueChanged<InstallmentStatusFilter> onChanged;
+
+  const _InstallmentStatusFilterBar({
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    const filters = InstallmentStatusFilter.values;
+
+    return SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: filters.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, index) {
+          final filter = filters[index];
+          final isSelected = filter == selected;
+
+          return ChoiceChip(
+            selected: isSelected,
+            label: Text(filter.label),
+            showCheckmark: false,
+            onSelected: (_) => onChanged(filter),
+            labelStyle: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: isSelected ? cs.onSecondaryContainer : cs.onSurface,
+            ),
+            backgroundColor: cs.surfaceContainerLow,
+            selectedColor: cs.secondaryContainer,
+            side: BorderSide(
+              color: isSelected ? cs.secondaryContainer : cs.outlineVariant,
+            ),
+            visualDensity: VisualDensity.compact,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppUi.controlRadius),
+            ),
+          );
+        },
       ),
     );
   }

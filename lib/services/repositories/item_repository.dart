@@ -16,10 +16,7 @@ class ItemRepository {
     sqflite.DatabaseExecutor executor,
     Item item,
   ) {
-    return executor.insert(
-      'items',
-      item.toMap(),
-    );
+    return executor.insert('items', item.toMap());
   }
 
   static Future<int> updateItemRowTxn(
@@ -45,11 +42,7 @@ class ItemRepository {
     sqflite.DatabaseExecutor executor,
     int id,
   ) {
-    return executor.delete(
-      'items',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return executor.delete('items', where: 'id = ?', whereArgs: [id]);
   }
 
   static Future<Item?> fetchItemByIdTxn(
@@ -109,10 +102,7 @@ class ItemRepository {
         orderBy = 'name ASC';
     }
 
-    final maps = await dbClient.query(
-      'items',
-      orderBy: orderBy,
-    );
+    final maps = await dbClient.query('items', orderBy: orderBy);
 
     return maps.map(Item.fromMap).toList();
   }

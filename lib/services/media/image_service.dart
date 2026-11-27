@@ -9,11 +9,9 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:invenman/app/core/app_exception.dart';
+import 'package:invenman/theme/app_ui.dart';
 
-enum AppImageType {
-  product,
-  installment,
-}
+enum AppImageType { product, installment, branding }
 
 class ImageService {
   static const int maxImagesPerSet = 5;
@@ -47,10 +45,7 @@ class ImageService {
     final processed = <String>[...existing];
 
     for (final file in files) {
-      final savedPath = await _processAndSaveImage(
-        File(file.path),
-        type: type,
-      );
+      final savedPath = await _processAndSaveImage(file, type: type);
       processed.add(savedPath);
     }
 
@@ -77,6 +72,34 @@ class ImageService {
       context: context,
       type: AppImageType.installment,
     );
+  }
+
+  /// Picks one logo and stores it as PNG (keeps transparency), at most
+  /// 600 px on the long side. Returns null when the user cancels.
+  static Future<String?> pickAndProcessLogo({BuildContext? context}) async {
+    final files = await _pickSourceFiles(
+      context: context,
+      remaining: 1,
+      type: AppImageType.product,
+    );
+    if (files.isEmpty) return null;
+
+    final bytes = await files.first.readAsBytes();
+    final encoded = await compute(_resizeAndEncodePng, bytes);
+    if (encoded == null) {
+      throw const AppException.validation(
+        code: 'image_decode_failed',
+        message: 'Could not read selected image.',
+      );
+    }
+
+    final dir = await _getImageDirectory(AppImageType.branding);
+    final path = p.join(
+      dir.path,
+      _buildFileName(AppImageType.branding).replaceAll('.jpg', '.png'),
+    );
+    await File(path).writeAsBytes(encoded, flush: true);
+    return path;
   }
 
   static Future<void> deleteImageFile(String path) async {
@@ -118,27 +141,19 @@ class ImageService {
         return photo == null ? const [] : [photo];
       }
 
-      final galleryPhotos = await picker.pickMultiImage(
-        imageQuality: 95,
-      );
+      final galleryPhotos = await picker.pickMultiImage(imageQuality: 95);
 
       if (galleryPhotos.isEmpty) return const [];
       return galleryPhotos.take(remaining).toList();
     }
 
-    final result = await FilePicker.pickFiles(
-      type: FileType.image,
-      allowMultiple: remaining > 1,
-      withData: false,
-    );
+    if (remaining <= 1) {
+      final file = await FilePicker.pickFile(type: FileType.image);
+      return file == null ? const [] : [file.xFile];
+    }
 
-    if (result == null || result.files.isEmpty) return const [];
-
-    return result.files
-        .where((file) => file.path != null)
-        .take(remaining)
-        .map((file) => XFile(file.path!))
-        .toList();
+    final files = await FilePicker.pickFiles(type: FileType.image);
+    return files.take(remaining).map((file) => file.xFile).toList();
   }
 
   static Future<ImageSource?> _showMobileSourceSheet(
@@ -147,7 +162,9 @@ class ImageService {
     return showModalBottomSheet<ImageSource>(
       context: context,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppUi.cardRadius),
+        ),
       ),
       builder: (context) {
         return SafeArea(
@@ -161,7 +178,7 @@ class ImageService {
                   height: 5,
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppUi.pillRadius),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -192,50 +209,38 @@ class ImageService {
     );
   }
 
+  /// XFile, not File: pickers can return content URIs without a path.
   static Future<String> _processAndSaveImage(
-    File inputFile, {
+    XFile inputFile, {
     required AppImageType type,
   }) async {
     final bytes = await inputFile.readAsBytes();
-    final decoded = img.decodeImage(bytes);
 
-    if (decoded == null) {
+    // Decoding a 12 MP photo takes long enough to freeze the UI, so the
+    // decode, resize and encode run on a background isolate.
+    final encoded = await compute(_resizeAndEncodeJpg, bytes);
+
+    if (encoded == null) {
       throw const AppException.validation(
         code: 'image_decode_failed',
         message: 'Could not read selected image.',
       );
     }
 
-    final resized = _resizePreservingAspect(decoded);
-    final encoded = Uint8List.fromList(
-      img.encodeJpg(resized, quality: _jpgQuality),
-    );
-
     final saveDir = await _getImageDirectory(type);
-    final fileName = _buildFileName(type);
-    final outputPath = p.join(saveDir.path, fileName);
+    final outputPath = p.join(saveDir.path, _buildFileName(type));
 
-    final outFile = File(outputPath);
-    await outFile.writeAsBytes(encoded, flush: true);
+    await File(outputPath).writeAsBytes(encoded, flush: true);
     return outputPath;
-  }
-
-  static img.Image _resizePreservingAspect(img.Image source) {
-    if (source.width <= _maxDimension && source.height <= _maxDimension) {
-      return source;
-    }
-
-    if (source.width >= source.height) {
-      return img.copyResize(source, width: _maxDimension);
-    }
-
-    return img.copyResize(source, height: _maxDimension);
   }
 
   static Future<Directory> _getImageDirectory(AppImageType type) async {
     final baseDir = await getApplicationSupportDirectory();
-    final folderName =
-        type == AppImageType.product ? 'product_images' : 'installment_images';
+    final folderName = switch (type) {
+      AppImageType.product => 'product_images',
+      AppImageType.installment => 'installment_images',
+      AppImageType.branding => 'branding_images',
+    };
 
     final dir = Directory(p.join(baseDir.path, 'invenman', folderName));
     if (!await dir.exists()) {
@@ -245,7 +250,11 @@ class ImageService {
   }
 
   static String _buildFileName(AppImageType type) {
-    final prefix = type == AppImageType.product ? 'product' : 'installment';
+    final prefix = switch (type) {
+      AppImageType.product => 'product',
+      AppImageType.installment => 'installment',
+      AppImageType.branding => 'logo',
+    };
     final timestamp = DateTime.now().microsecondsSinceEpoch;
     _fileSequence = (_fileSequence + 1) % 100000;
     return '${prefix}_${timestamp}_$_fileSequence.jpg';
@@ -279,4 +288,40 @@ class ImageService {
     final copied = await sourceFile.copy(targetPath);
     return copied.path;
   }
+}
+
+Uint8List? _resizeAndEncodeJpg(Uint8List bytes) {
+  final decoded = img.decodeImage(bytes);
+  if (decoded == null) return null;
+
+  // Camera JPEGs often store rotation in EXIF; bake it in before EXIF is lost.
+  final oriented = img.bakeOrientation(decoded);
+  const maxDimension = ImageService._maxDimension;
+
+  final resized =
+      oriented.width <= maxDimension && oriented.height <= maxDimension
+      ? oriented
+      : oriented.width >= oriented.height
+      ? img.copyResize(oriented, width: maxDimension)
+      : img.copyResize(oriented, height: maxDimension);
+
+  return Uint8List.fromList(
+    img.encodeJpg(resized, quality: ImageService._jpgQuality),
+  );
+}
+
+Uint8List? _resizeAndEncodePng(Uint8List bytes) {
+  final decoded = img.decodeImage(bytes);
+  if (decoded == null) return null;
+
+  final oriented = img.bakeOrientation(decoded);
+  const maxDimension = 600;
+  final resized =
+      oriented.width <= maxDimension && oriented.height <= maxDimension
+      ? oriented
+      : oriented.width >= oriented.height
+      ? img.copyResize(oriented, width: maxDimension)
+      : img.copyResize(oriented, height: maxDimension);
+
+  return Uint8List.fromList(img.encodePng(resized));
 }

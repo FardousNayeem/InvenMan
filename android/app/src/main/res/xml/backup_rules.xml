@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Same include-only policy as
+     data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="file" path="invenman/databases/" />
+    <include domain="sharedpref" path="FlutterSharedPreferences.xml" />
+</full-backup-content>

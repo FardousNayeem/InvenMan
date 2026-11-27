@@ -35,6 +35,11 @@ class InstallmentService {
     return InstallmentRepository.fetchInstallmentPayments(installmentPlanId);
   }
 
+  static Future<Map<int, List<InstallmentPayment>>>
+  fetchPaymentsGroupedByPlan() {
+    return InstallmentRepository.fetchPaymentsGroupedByPlan();
+  }
+
   // ---------------------------------------------------------------------------
   // Workflows
   // ---------------------------------------------------------------------------
@@ -54,7 +59,7 @@ class InstallmentService {
   }
 
   static Future<InstallmentDocumentSyncResult>
-      updateInstallmentDocumentsBySaleRecordId({
+  updateInstallmentDocumentsBySaleRecordId({
     required int saleRecordId,
     required List<String> imagePaths,
   }) {
@@ -65,7 +70,7 @@ class InstallmentService {
   }
 
   static Future<InstallmentDocumentSyncResult>
-      updateInstallmentDocumentsByInstallmentPlanId({
+  updateInstallmentDocumentsByInstallmentPlanId({
     required int installmentPlanId,
     required List<String> imagePaths,
   }) {
@@ -76,7 +81,7 @@ class InstallmentService {
   }
 
   static Future<InstallmentDocumentSyncResult>
-      removeInstallmentDocumentBySaleRecordId({
+  removeInstallmentDocumentBySaleRecordId({
     required int saleRecordId,
     required String imagePath,
   }) {
@@ -87,7 +92,7 @@ class InstallmentService {
   }
 
   static Future<InstallmentDocumentSyncResult>
-      removeInstallmentDocumentByInstallmentPlanId({
+  removeInstallmentDocumentByInstallmentPlanId({
     required int installmentPlanId,
     required String imagePath,
   }) {

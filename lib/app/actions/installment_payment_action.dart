@@ -1,4 +1,5 @@
 import 'package:invenman/app/core/app_exception.dart';
+import 'package:invenman/app/core/date_time_utils.dart';
 import 'package:invenman/app/core/installment_calculator.dart';
 import 'package:invenman/app/core/money_utils.dart';
 
@@ -7,7 +8,7 @@ import 'package:invenman/models/installment_plan.dart';
 
 import 'package:invenman/services/database/app_database.dart';
 import 'package:invenman/services/repositories/history_repository.dart';
-import 'package:invenman/services/repositories/installment_repository.dart';
+import 'package:invenman/services/installment/installment_ledger.dart';
 
 class RecordInstallmentPaymentAction {
   const RecordInstallmentPaymentAction._();
@@ -22,10 +23,20 @@ class RecordInstallmentPaymentAction {
 
     final paymentAmount = MoneyUtils.round(amountPaid);
 
-    if (paymentAmount < 0) {
+    if (!amountPaid.isFinite || paymentAmount < 0) {
       throw const AppException.validation(
         code: 'installment_payment_negative_amount',
         message: 'Amount paid cannot be negative.',
+      );
+    }
+
+    if (paidDate != null &&
+        DateTimeUtils.dateOnlyUtc(
+          paidDate,
+        ).isAfter(DateTimeUtils.localTodayAsUtcDate())) {
+      throw const AppException.validation(
+        code: 'installment_payment_future_date',
+        message: 'Paid date cannot be in the future.',
       );
     }
 
@@ -48,14 +59,9 @@ class RecordInstallmentPaymentAction {
 
       final normalizedPaidDate = paidDate == null
           ? null
-          : DateTime.utc(
-              paidDate.year,
-              paidDate.month,
-              paidDate.day,
-            );
+          : DateTime.utc(paidDate.year, paidDate.month, paidDate.day);
 
-      final normalizedNote =
-          (note ?? '').trim().isEmpty ? null : note?.trim();
+      final normalizedNote = (note ?? '').trim().isEmpty ? null : note?.trim();
 
       final futurePaymentMaps = await txn.query(
         'installment_payments',
@@ -81,6 +87,13 @@ class RecordInstallmentPaymentAction {
         }),
       );
 
+      if (paymentAmount <= 0 && normalizedNote == selectedPayment.note) {
+        throw const AppException.validation(
+          code: 'installment_payment_nothing_to_save',
+          message: 'Enter an amount or change the note.',
+        );
+      }
+
       if (paymentAmount > totalRemaining) {
         throw const AppException.validation(
           code: 'installment_payment_exceeds_remaining_balance',
@@ -94,7 +107,7 @@ class RecordInstallmentPaymentAction {
         selectedPayment.amountPaid + paymentAmount,
       );
 
-      final selectedStatus = InstallmentRepository.resolvePaymentRowStatus(
+      final selectedStatus = InstallmentLedger.paymentRowStatus(
         dueDate: selectedPayment.dueDate,
         amountDue: selectedAmountDue,
         amountPaid: newSelectedAmountPaid,
@@ -105,9 +118,13 @@ class RecordInstallmentPaymentAction {
         {
           'amount_due': selectedAmountDue,
           'amount_paid': newSelectedAmountPaid,
-          'paid_date': newSelectedAmountPaid > 0
-              ? normalizedPaidDate?.toIso8601String()
-              : null,
+          // A zero amount is a note-only edit and keeps the earlier paid date.
+          'paid_date': newSelectedAmountPaid <= 0
+              ? null
+              : paymentAmount > 0
+              ? (normalizedPaidDate ?? selectedPayment.paidDate)
+                    ?.toIso8601String()
+              : selectedPayment.paidDate?.toIso8601String(),
           'status': selectedStatus,
           'note': normalizedNote,
           'updated_at': InstallmentCalculator.nowUtc().toIso8601String(),
@@ -116,7 +133,7 @@ class RecordInstallmentPaymentAction {
         whereArgs: [selectedPayment.id],
       );
 
-      await InstallmentRepository.recalculateInstallmentPlanTxn(
+      await InstallmentLedger.recalculatePlanTxn(
         txn,
         selectedPayment.installmentPlanId,
         anchorInstallmentNumber: selectedPayment.installmentNumber,
@@ -132,12 +149,19 @@ class RecordInstallmentPaymentAction {
       if (planMaps.isNotEmpty) {
         final plan = InstallmentPlan.fromMap(planMaps.first);
 
+        final isNoteOnly = paymentAmount <= 0;
         final details = StringBuffer()
-          ..write('Month ${selectedPayment.installmentNumber}')
-          ..write(', Paid: ${MoneyUtils.text(paymentAmount)}');
+          ..write('Month ${selectedPayment.installmentNumber}');
 
-        if (normalizedPaidDate != null) {
-          details.write(', Date: ${normalizedPaidDate.toIso8601String()}');
+        if (isNoteOnly) {
+          details.write(', Note updated');
+        } else {
+          details.write(', Paid: ${MoneyUtils.text(paymentAmount)}');
+          if (normalizedPaidDate != null) {
+            details.write(
+              ', Date: ${DateTimeUtils.compactDate(normalizedPaidDate)}',
+            );
+          }
         }
 
         if (normalizedNote != null) {
@@ -146,7 +170,7 @@ class RecordInstallmentPaymentAction {
 
         await HistoryRepository.logHistory(
           itemName: plan.itemName,
-          action: 'Installment Payment',
+          action: isNoteOnly ? 'Installment Note' : 'Installment Payment',
           details: details.toString(),
           meta: {
             'eventType': 'installment_payment',
