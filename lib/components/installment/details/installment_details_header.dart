@@ -20,7 +20,7 @@ class InstallmentDetailsHeader extends StatelessWidget {
       fontSize: 16,
       height: 1.2,
       color: cs.onSurfaceVariant,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w500,
     );
 
     return Align(
@@ -36,7 +36,7 @@ class InstallmentDetailsHeader extends StatelessWidget {
             style: const TextStyle(
               fontSize: 30,
               height: 1.05,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               letterSpacing: -0.8,
             ),
           ),

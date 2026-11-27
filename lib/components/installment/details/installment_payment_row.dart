@@ -24,11 +24,12 @@ class InstallmentPaymentRow extends StatelessWidget {
     final statusColor = installmentRowStatusColor(cs, payment);
     final note = (payment.note ?? '').trim();
 
+    // A row of the schedule list: a hairline on top separates it from the
+    // row above, the section card is the only box.
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppUi.innerRadius),
+        border: Border(top: BorderSide(color: cs.outlineVariant)),
       ),
       child: Column(
         children: [
@@ -39,8 +40,8 @@ class InstallmentPaymentRow extends StatelessWidget {
                   'Month ${payment.installmentNumber}',
                   style: const TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.15,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.1,
                   ),
                 ),
               ),
@@ -58,7 +59,7 @@ class InstallmentPaymentRow extends StatelessWidget {
                   style: TextStyle(
                     color: statusColor,
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -160,7 +161,7 @@ class _MiniInfo extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: cs.onSurfaceVariant,
           ),
         ),

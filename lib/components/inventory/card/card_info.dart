@@ -30,7 +30,7 @@ class InventoryCardTitle extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: ResponsiveCardUtils.titleFontSize(context),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               letterSpacing: compact ? -0.28 : -0.35,
               height: 1.1,
             ),
@@ -109,7 +109,7 @@ class InventoryCardMeta extends StatelessWidget {
                   visibleText: supplier,
                   style: TextStyle(
                     fontSize: compact ? 12.8 : 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: cs.onSurfaceVariant,
                   ),
                 ),
@@ -188,7 +188,7 @@ class _CategoryPill extends StatelessWidget {
         textAlign: TextAlign.center,
         style: TextStyle(
           color: cs.onSecondaryContainer,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           fontSize: 11.8,
           height: 1,
           letterSpacing: 0.15,

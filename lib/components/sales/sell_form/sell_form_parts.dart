@@ -14,7 +14,7 @@ class SellSectionTitle extends StatelessWidget {
       title,
       style: const TextStyle(
         fontSize: 18,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         letterSpacing: -0.2,
       ),
     );
@@ -43,14 +43,14 @@ class SellBreakdownLine extends StatelessWidget {
           style: TextStyle(
             fontSize: 13.5,
             color: cs.onSurfaceVariant,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
           ),
         ),
         const Spacer(),
         Text(
           value,
           style: AppUi.figure(
-            const TextStyle(fontSize: 13.8, fontWeight: FontWeight.w800),
+            const TextStyle(fontSize: 13.8, fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -117,12 +117,12 @@ class SellWarrantyChips extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppUi.controlRadius),
+              color: cs.onSurface.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(AppUi.pillRadius),
             ),
             child: Text(
               '${entry.key}: ${warrantyTermLabel(entry.value)}',
-              style: AppUi.figure(const TextStyle(fontWeight: FontWeight.w700)),
+              style: AppUi.figure(const TextStyle(fontWeight: FontWeight.w600)),
             ),
           ),
       ],

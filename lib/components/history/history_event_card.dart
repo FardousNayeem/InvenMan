@@ -70,18 +70,9 @@ class _HistoryEventCardState extends State<HistoryEventCard> {
                 borderRadius: BorderRadius.circular(radius),
                 border: Border.all(
                   color: _hovered
-                      ? widget.color.withValues(alpha: 0.35)
+                      ? widget.color.withValues(alpha: 0.45)
                       : cs.outlineVariant,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    blurRadius: _hovered ? 24 : 18,
-                    offset: Offset(0, _hovered ? 12 : 8),
-                    color: Colors.black.withValues(
-                      alpha: _hovered ? 0.075 : 0.05,
-                    ),
-                  ),
-                ],
               ),
               child: compact
                   ? _buildCompactLayout(context)
@@ -193,22 +184,18 @@ class _HistoryCardHeader extends StatelessWidget {
             actionLabel,
             style: TextStyle(
               color: color,
-              fontWeight: FontWeight.w900,
-              fontSize: compact ? 12.5 : 13,
+              fontWeight: FontWeight.w700,
+              fontSize: compact ? 12 : 12.5,
             ),
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(AppUi.pillRadius),
-          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.inventory_2_rounded,
+                Icons.inventory_2_outlined,
                 size: 15,
                 color: cs.onSurfaceVariant,
               ),
@@ -221,8 +208,8 @@ class _HistoryCardHeader extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: cs.onSurface,
-                    fontWeight: FontWeight.w800,
-                    fontSize: compact ? 13 : 13.5,
+                    fontWeight: FontWeight.w600,
+                    fontSize: compact ? 13.5 : 14,
                   ),
                 ),
               ),
@@ -249,16 +236,15 @@ class _HistoryTimelineRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 46.0 : 52.0;
-    final iconSize = compact ? 22.0 : 24.0;
+    final size = compact ? 40.0 : 44.0;
+    final iconSize = compact ? 20.0 : 22.0;
 
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color.withValues(alpha: isDangerAction ? 0.16 : 0.12),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        color: color.withValues(alpha: isDangerAction ? 0.14 : 0.10),
       ),
       child: Icon(icon, color: color, size: iconSize),
     );
@@ -298,13 +284,8 @@ class _HistoryTimestampPanel extends StatelessWidget {
       );
     }
 
-    return Container(
+    return SizedBox(
       width: 112,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(AppUi.innerRadius),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -312,8 +293,8 @@ class _HistoryTimestampPanel extends StatelessWidget {
             dateText,
             textAlign: TextAlign.right,
             style: TextStyle(
-              fontSize: 12.4,
-              fontWeight: FontWeight.w800,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
               color: cs.onSurface,
             ),
           ),
@@ -322,8 +303,8 @@ class _HistoryTimestampPanel extends StatelessWidget {
             timeText,
             textAlign: TextAlign.right,
             style: TextStyle(
-              fontSize: 11.8,
-              fontWeight: FontWeight.w700,
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
               color: cs.onSurfaceVariant,
             ),
           ),
@@ -343,12 +324,8 @@ class _TimeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppUi.controlRadius),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpace.sm),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -357,9 +334,9 @@ class _TimeChip extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontSize: 12.1,
-              fontWeight: FontWeight.w700,
-              color: cs.onSurface,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: cs.onSurfaceVariant,
             ),
           ),
         ],

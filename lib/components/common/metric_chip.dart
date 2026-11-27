@@ -25,12 +25,9 @@ class MetricChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppUi.controlRadius),
-      ),
+    // Inline label and value with no box: these sit inside cards.
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpace.sm, top: 3, bottom: 3),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -39,8 +36,8 @@ class MetricChip extends StatelessWidget {
           Text(
             '$label: ',
             style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
               color: cs.onSurfaceVariant,
             ),
           ),
@@ -49,8 +46,8 @@ class MetricChip extends StatelessWidget {
               visibleText: sensitiveText!,
               style: AppUi.figure(
                 TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
                   color: valueColor ?? cs.onSurface,
                 ),
               ),
@@ -60,8 +57,8 @@ class MetricChip extends StatelessWidget {
               valueText!,
               style: AppUi.figure(
                 TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
                   color: valueColor ?? cs.onSurface,
                 ),
               ),

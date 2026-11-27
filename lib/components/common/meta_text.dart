@@ -15,7 +15,7 @@ class MetaText extends StatelessWidget {
       style: TextStyle(
         fontSize: 11.8,
         color: cs.onSurfaceVariant,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
     );
   }

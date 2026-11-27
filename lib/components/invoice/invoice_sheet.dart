@@ -284,7 +284,7 @@ class _InvoiceSheetState extends State<_InvoiceSheet> {
                   style: TextStyle(
                     fontSize: 12.5,
                     color: cs.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),

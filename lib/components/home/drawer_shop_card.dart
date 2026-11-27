@@ -74,7 +74,7 @@ class DrawerShopCard extends StatelessWidget {
                                     initials(name),
                                     style: TextStyle(
                                       fontSize: 15,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       letterSpacing: 0.3,
                                       color: cs.primary,
                                     ),
@@ -98,7 +98,7 @@ class DrawerShopCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 15.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: -0.2,
                         ),
                       ),

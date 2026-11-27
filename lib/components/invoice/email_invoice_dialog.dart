@@ -110,7 +110,7 @@ class _EmailInvoiceDialogState extends State<_EmailInvoiceDialog> {
                 style: TextStyle(
                   fontSize: 13.5,
                   color: cs.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: 16),

@@ -271,7 +271,7 @@ class AppImageStrip extends StatelessWidget {
                     style: AppUi.figure(
                       TextStyle(
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: cs.onSurfaceVariant,
                       ),
                     ),

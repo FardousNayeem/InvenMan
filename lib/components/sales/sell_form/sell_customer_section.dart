@@ -54,7 +54,7 @@ class SellCustomerSection extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               color: cs.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],

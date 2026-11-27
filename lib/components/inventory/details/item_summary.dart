@@ -168,11 +168,7 @@ class _InfoPill extends StatelessWidget {
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 320),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppUi.pillRadius),
-      ),
+      padding: const EdgeInsets.only(right: AppSpace.sm, top: 3, bottom: 3),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -183,7 +179,7 @@ class _InfoPill extends StatelessWidget {
               '${label!}:',
               style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: cs.onSurfaceVariant,
               ),
             ),

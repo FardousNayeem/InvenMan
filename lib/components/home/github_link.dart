@@ -151,7 +151,7 @@ class _Monogram extends StatelessWidget {
         'FN',
         style: TextStyle(
           fontSize: 13,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0.4,
           color: color,
         ),

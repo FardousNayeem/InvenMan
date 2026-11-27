@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:invenman/theme/app_ui.dart';
+
+/// A titled group inside a card. It draws no box: the card is the only
+/// surface, and the small caps title marks where the group starts.
+
 class CardPanel extends StatelessWidget {
   final String title;
   final Widget child;
@@ -18,25 +23,21 @@ class CardPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: padding ?? EdgeInsets.all(compact ? 12 : 14),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(compact ? 16 : 18),
-      ),
+    return Padding(
+      padding: padding ?? const EdgeInsets.symmetric(vertical: AppSpace.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title,
+            title.toUpperCase(),
             style: TextStyle(
-              fontSize: 12.8,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.45,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.8,
               color: cs.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.sm + 2),
           child,
         ],
       ),

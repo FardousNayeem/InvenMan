@@ -33,7 +33,7 @@ class AppSurfaceCard extends StatelessWidget {
           color: borderSide?.color ?? cs.outlineVariant,
           width: borderSide?.width ?? 1,
         ),
-        boxShadow: boxShadow ?? AppUi.softShadow,
+        boxShadow: boxShadow,
       ),
       child: Padding(padding: padding, child: child),
     );
@@ -56,46 +56,40 @@ class AppSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
 
     return AppSurfaceCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg + 2,
+        AppSpace.lg,
+        AppSpace.lg + 2,
+        AppSpace.lg + 2,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.1,
-                      ),
-                    ),
+                    Text(title, style: text.titleMedium),
                     if (subtitle != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle!,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: cs.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      const SizedBox(height: 2),
+                      Text(subtitle!, style: text.bodySmall),
                     ],
                   ],
                 ),
               ),
-              if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+              if (trailing != null) ...[
+                const SizedBox(width: AppSpace.md),
+                trailing!,
+              ],
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
           child,
         ],
       ),
@@ -123,18 +117,9 @@ class AppInsightTile extends StatelessWidget {
 
     return AppSurfaceCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      radius: AppUi.cardRadius,
       child: Row(
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppUi.controlRadius),
-            ),
-            child: Icon(icon, size: 18, color: cs.onSurfaceVariant),
-          ),
+          Icon(icon, size: 20, color: cs.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -145,9 +130,9 @@ class AppInsightTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: cs.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -156,9 +141,9 @@ class AppInsightTile extends StatelessWidget {
                         visibleText: value,
                         style: AppUi.figure(
                           const TextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.25,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
                           ),
                         ),
                       )
@@ -166,9 +151,9 @@ class AppInsightTile extends StatelessWidget {
                         value,
                         style: AppUi.figure(
                           const TextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.25,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
                           ),
                         ),
                       ),
@@ -195,23 +180,19 @@ class AppSearchNotice extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: cs.secondaryContainer,
-        borderRadius: BorderRadius.circular(AppUi.innerRadius),
+        color: cs.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppUi.controlRadius),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.filter_alt_rounded,
-            size: 18,
-            color: cs.onSecondaryContainer,
-          ),
+          Icon(Icons.filter_alt_outlined, size: 18, color: cs.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               '$resultCount result${resultCount == 1 ? '' : 's'} found',
               style: TextStyle(
-                color: cs.onSecondaryContainer,
-                fontWeight: FontWeight.w700,
+                color: cs.onSurface,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -243,39 +224,37 @@ class AppEmptyState extends StatelessWidget {
       children: [
         const SizedBox(height: 64),
         Container(
-          width: 84,
-          height: 84,
+          width: 64,
+          height: 64,
           decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest,
+            color: cs.primary.withValues(alpha: 0.09),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 38, color: cs.onSurfaceVariant),
+          child: Icon(icon, size: 28, color: cs.primary),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.lg),
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 23,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.55,
-          ),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14.25,
-              height: 1.5,
-              color: cs.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
+        const SizedBox(height: AppSpace.sm),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.5,
+                color: cs.onSurfaceVariant,
+              ),
             ),
           ),
         ),
-        if (action != null) ...[const SizedBox(height: 18), action!],
+        if (action != null) ...[const SizedBox(height: AppSpace.xl), action!],
       ],
     );
   }
@@ -364,15 +343,17 @@ class AppMetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppUi.innerRadius),
-      ),
+    // Flat on purpose: it sits inside a section card, so it gets no box of
+    // its own. Spacing from its neighbours does the grouping.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 19, color: cs.onSurfaceVariant),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 18, color: cs.onSurfaceVariant),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -381,19 +362,19 @@ class AppMetricTile extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11.8,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                     color: cs.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 if (isSensitive)
                   SensitiveValueText(
                     visibleText: sensitiveText ?? '',
                     style: AppUi.figure(
                       TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: valueColor ?? cs.onSurface,
                       ),
                     ),
@@ -404,7 +385,7 @@ class AppMetricTile extends StatelessWidget {
                     style: AppUi.figure(
                       TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: valueColor ?? cs.onSurface,
                       ),
                     ),
@@ -440,10 +421,10 @@ class AppLineItem extends StatelessWidget {
         SizedBox(
           width: labelWidth,
           child: Text(
-            '$label:',
+            label,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: cs.onSurfaceVariant,
             ),
           ),
@@ -452,8 +433,8 @@ class AppLineItem extends StatelessWidget {
           child: Text(
             value,
             style: TextStyle(
-              fontSize: 13.4,
-              fontWeight: FontWeight.w600,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
               color: cs.onSurface,
               height: 1.45,
             ),

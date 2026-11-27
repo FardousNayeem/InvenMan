@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:invenman/theme/app_ui.dart';
+
 class InteractiveCardShell extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -11,7 +13,7 @@ class InteractiveCardShell extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
-    this.borderRadius = 28,
+    this.borderRadius = AppUi.cardRadius,
     this.pressedScale = 0.992,
     this.margin,
   });
@@ -50,25 +52,17 @@ class _InteractiveCardShellState extends State<InteractiveCardShell> {
               onTapUp: (_) => setState(() => _pressed = false),
               onTapCancel: () => setState(() => _pressed = false),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: AppUi.fast,
                 curve: Curves.easeOutCubic,
+                // Flat card: hover lifts the border tone, nothing else.
                 decoration: BoxDecoration(
                   color: cs.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(widget.borderRadius),
                   border: Border.all(
                     color: _hovered
-                        ? cs.primary.withValues(alpha: 0.22)
+                        ? cs.outline.withValues(alpha: 0.55)
                         : cs.outlineVariant,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      blurRadius: _hovered ? 22 : 18,
-                      offset: Offset(0, _hovered ? 10 : 8),
-                      color: Colors.black.withValues(
-                        alpha: _hovered ? 0.07 : 0.05,
-                      ),
-                    ),
-                  ],
                 ),
                 child: widget.child,
               ),

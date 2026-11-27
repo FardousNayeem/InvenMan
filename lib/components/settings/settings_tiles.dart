@@ -31,7 +31,7 @@ class SettingsSwitchRow extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -82,19 +82,12 @@ class SettingsActionTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppUi.innerRadius),
+        borderRadius: BorderRadius.circular(AppUi.controlRadius),
+        // A plain row inside its section card: hover and press shade it,
+        // it has no border of its own.
         child: Ink(
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(AppUi.innerRadius),
-            border: Border.all(
-              color: danger
-                  ? cs.error.withValues(alpha: 0.3)
-                  : cs.outlineVariant,
-            ),
-          ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
             child: Row(
               children: [
                 Icon(icon, color: accent, size: 22),
@@ -107,7 +100,7 @@ class SettingsActionTile extends StatelessWidget {
                         title,
                         style: TextStyle(
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: danger ? cs.error : cs.onSurface,
                         ),
                       ),

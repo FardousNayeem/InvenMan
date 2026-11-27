@@ -210,7 +210,7 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: cs.onSurface,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.4,
           ),
         ),

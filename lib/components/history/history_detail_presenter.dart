@@ -226,7 +226,7 @@ class _HistoryInfoChip extends StatelessWidget {
             vertical: compact ? 9 : 10,
           ),
           decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest,
+            color: cs.onSurface.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(AppUi.controlRadius),
           ),
           child: _isLooseOnly
@@ -283,7 +283,7 @@ class _ChipDetailLine extends StatelessWidget {
 
     final labelStyle = TextStyle(
       fontSize: compact ? 12.0 : 12.6,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w500,
       color: cs.onSurfaceVariant,
       height: 1.3,
     );

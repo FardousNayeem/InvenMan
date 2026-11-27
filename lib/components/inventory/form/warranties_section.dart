@@ -72,6 +72,6 @@ class ItemWarrantiesSection extends StatelessWidget {
 
 const itemFormSectionTitleStyle = TextStyle(
   fontSize: 18,
-  fontWeight: FontWeight.w800,
+  fontWeight: FontWeight.w700,
   letterSpacing: -0.2,
 );

@@ -12,7 +12,7 @@ class InlineBadge extends StatelessWidget {
     required this.label,
     required this.background,
     required this.foreground,
-    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    this.padding = const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
   });
 
   @override
@@ -26,8 +26,9 @@ class InlineBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 12.2,
-          fontWeight: FontWeight.w800,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.1,
           color: foreground,
         ),
       ),

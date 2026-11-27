@@ -53,7 +53,7 @@ class SellSetupSection extends StatelessWidget {
                 style: AppUi.figure(
                   TextStyle(
                     fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: profitColor,
                   ),
                 ),
@@ -92,7 +92,7 @@ class SellSetupSection extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest,
+            color: cs.onSurface.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(AppUi.innerRadius),
           ),
           child: Row(
@@ -108,7 +108,7 @@ class SellSetupSection extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13.5,
                   color: cs.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               Expanded(
@@ -116,7 +116,7 @@ class SellSetupSection extends StatelessWidget {
                   c.total.toStringAsFixed(2),
                   textAlign: TextAlign.right,
                   style: AppUi.figure(
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),

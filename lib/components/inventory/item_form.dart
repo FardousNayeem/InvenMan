@@ -163,7 +163,7 @@ class _ItemFormDialogState extends State<ItemFormDialog> {
           _form.isEditing ? 'Edit item' : 'Add item',
           style: const TextStyle(
             fontSize: 26,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
           ),
         ),

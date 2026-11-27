@@ -71,7 +71,7 @@ class ProfileInvoiceSection extends StatelessWidget {
             style: AppUi.figure(
               TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: cs.onSurfaceVariant,
               ),
             ),

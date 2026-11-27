@@ -66,7 +66,7 @@ class AnalyticsHeadline extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             color: cs.onSurfaceVariant,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
           ),
         ),
         const SizedBox(height: 2),
@@ -75,7 +75,7 @@ class AnalyticsHeadline extends StatelessWidget {
           style: AppUi.figure(
             TextStyle(
               fontSize: 34,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               letterSpacing: -0.8,
               color: cs.onSurface,
             ),

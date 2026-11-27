@@ -134,7 +134,7 @@ class _SellItemDialogState extends State<SellItemDialog> {
                           'Sell ${item.name}',
                           style: const TextStyle(
                             fontSize: 26,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             letterSpacing: -0.5,
                           ),
                         ),
@@ -145,7 +145,7 @@ class _SellItemDialogState extends State<SellItemDialog> {
                             TextStyle(
                               fontSize: 14,
                               color: cs.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),

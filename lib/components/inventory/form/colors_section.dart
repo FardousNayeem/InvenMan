@@ -48,7 +48,7 @@ class _ItemColorsSectionState extends State<ItemColorsSection> {
             'Colors',
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: cs.onSurface,
             ),
           ),

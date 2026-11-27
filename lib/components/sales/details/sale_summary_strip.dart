@@ -28,8 +28,10 @@ class SaleSummaryStrip extends StatelessWidget {
     Widget badge(String label, {bool accent = false}) {
       return InlineBadge(
         label: label,
-        background: accent ? cs.primaryContainer : cs.surfaceContainerHighest,
-        foreground: accent ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+        background: accent
+            ? cs.primary.withValues(alpha: 0.12)
+            : cs.onSurface.withValues(alpha: 0.06),
+        foreground: accent ? cs.primary : cs.onSurfaceVariant,
       );
     }
 
@@ -53,7 +55,7 @@ class SaleSummaryStrip extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: cs.onSurfaceVariant,
             ),
           ),
@@ -94,7 +96,7 @@ class SaleInvoiceBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppUi.figure(
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -105,7 +107,7 @@ class SaleInvoiceBar extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     color: cs.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],

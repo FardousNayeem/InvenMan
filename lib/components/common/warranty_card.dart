@@ -70,21 +70,17 @@ class WarrantyCard extends StatelessWidget {
         ? Text(
             emptyText,
             style: TextStyle(
-              fontSize: 14.25,
-              fontWeight: FontWeight.w600,
+              fontSize: 14,
               color: cs.onSurfaceVariant,
             ),
           )
         : Column(
             children: [
               for (final entry in warranties.entries)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppUi.tileGap),
-                  child: _WarrantyRow(
-                    service: entry.key,
-                    months: entry.value,
-                    startDate: startDate,
-                  ),
+                _WarrantyRow(
+                  service: entry.key,
+                  months: entry.value,
+                  startDate: startDate,
                 ),
             ],
           );
@@ -121,10 +117,9 @@ class _WarrantyRow extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppUi.innerRadius),
+        border: Border(top: BorderSide(color: cs.outlineVariant)),
       ),
       child: Row(
         children: [
@@ -151,7 +146,7 @@ class _WarrantyRow extends StatelessWidget {
             Text(
               remaining,
               style: AppUi.figure(
-                TextStyle(fontWeight: FontWeight.w800, color: accent),
+                TextStyle(fontWeight: FontWeight.w700, color: accent),
               ),
             ),
           ],

@@ -174,7 +174,7 @@ class _InstallmentPaymentDialogState extends State<InstallmentPaymentDialog> {
             style: TextStyle(
               fontSize: 13,
               color: cs.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 14),

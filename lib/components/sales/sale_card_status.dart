@@ -27,7 +27,7 @@ class SaleCardStatus extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final labelStyle = TextStyle(
       fontSize: 13,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w500,
       color: cs.onSurfaceVariant,
     );
     final warranties = ResponsiveChipWrap(
@@ -131,7 +131,7 @@ class _WarrantyChip extends StatelessWidget {
       child: Text(
         '$service: $remaining',
         style: AppUi.figure(
-          TextStyle(fontSize: 12.3, fontWeight: FontWeight.w800, color: color),
+          TextStyle(fontSize: 12.3, fontWeight: FontWeight.w700, color: color),
         ),
       ),
     );

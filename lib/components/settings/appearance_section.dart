@@ -15,7 +15,7 @@ class AppearanceSection extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final labelStyle = TextStyle(
       fontSize: 13,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w500,
       color: cs.onSurfaceVariant,
     );
 

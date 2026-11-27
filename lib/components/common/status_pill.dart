@@ -10,7 +10,7 @@ class StatusPill extends StatelessWidget {
     super.key,
     required this.label,
     required this.color,
-    this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
   });
 
   @override
@@ -24,8 +24,9 @@ class StatusPill extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 12.4,
-          fontWeight: FontWeight.w800,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.1,
           color: color,
         ),
       ),

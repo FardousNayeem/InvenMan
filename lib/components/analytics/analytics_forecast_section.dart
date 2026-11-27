@@ -36,7 +36,7 @@ class AnalyticsForecastSection extends StatelessWidget {
                 Text(
                   hide ? analyticsHidden : money(f.expected),
                   style: AppUi.figure(
-                    const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                    const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
                   ),
                 ),
                 const SizedBox(height: 4),

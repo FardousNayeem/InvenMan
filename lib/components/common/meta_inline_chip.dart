@@ -11,12 +11,8 @@ class MetaInlineChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppUi.controlRadius),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpace.sm, top: 3, bottom: 3),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -25,9 +21,9 @@ class MetaInlineChip extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontSize: 12.4,
-              fontWeight: FontWeight.w700,
-              color: cs.onSurface,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: cs.onSurfaceVariant,
             ),
           ),
         ],

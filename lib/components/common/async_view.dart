@@ -28,7 +28,7 @@ class AppLoadingView extends StatelessWidget {
               label!,
               style: TextStyle(
                 fontSize: 13.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: cs.onSurfaceVariant,
               ),
             ),

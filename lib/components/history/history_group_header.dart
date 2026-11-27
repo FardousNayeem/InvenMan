@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:invenman/theme/app_ui.dart';
 
+/// Day header in the history list: a small caps label followed by a
+/// hairline, so the group reads as a section and not as another box.
 class HistoryGroupHeader extends StatelessWidget {
   final String title;
 
@@ -11,24 +13,23 @@ class HistoryGroupHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(AppUi.pillRadius),
-          ),
-          child: Text(
-            title,
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.sm, bottom: AppSpace.xs),
+      child: Row(
+        children: [
+          Text(
+            title.toUpperCase(),
             style: TextStyle(
-              fontSize: 12.3,
-              fontWeight: FontWeight.w800,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.8,
               color: cs.onSurfaceVariant,
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: AppSpace.md),
+          Expanded(child: Divider(height: 1, color: cs.outlineVariant)),
+        ],
+      ),
     );
   }
 }

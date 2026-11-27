@@ -36,7 +36,7 @@ class InvoiceDeliveryList extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               color: cs.onSurfaceVariant,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 6),

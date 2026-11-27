@@ -29,7 +29,7 @@ class InvoiceSheetHeader extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     color: cs.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -43,7 +43,7 @@ class InvoiceSheetHeader extends StatelessWidget {
                       style: AppUi.figure(
                         const TextStyle(
                           fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: -0.3,
                         ),
                       ),
@@ -64,7 +64,7 @@ class InvoiceSheetHeader extends StatelessWidget {
                       TextStyle(
                         fontSize: 12.5,
                         color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),

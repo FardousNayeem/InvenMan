@@ -99,12 +99,11 @@ class _ProgressPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
+    // One hairline above the progress, no box: it is part of the card.
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.only(top: AppSpace.md),
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest.withValues(alpha: 0.40),
-        borderRadius: BorderRadius.circular(AppUi.innerRadius),
-        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.35)),
+        border: Border(top: BorderSide(color: cs.outlineVariant)),
       ),
       child: child,
     );
@@ -133,7 +132,7 @@ class _ProgressStrip extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 14.6,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w500,
             color: cs.onSurfaceVariant,
             letterSpacing: 0.1,
           ),

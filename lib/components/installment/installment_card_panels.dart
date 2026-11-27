@@ -150,7 +150,7 @@ class _InstallmentTitleRow extends StatelessWidget {
           itemName,
           style: TextStyle(
             fontSize: compact ? 18.5 : 20,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: compact ? -0.35 : -0.4,
             height: 1.15,
           ),

@@ -28,12 +28,9 @@ class InstallmentScheduleCard extends StatelessWidget {
       child: Column(
         children: [
           for (final payment in payments)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: InstallmentPaymentRow(
-                payment: payment,
-                onEdit: () => onEditPayment(payment),
-              ),
+            InstallmentPaymentRow(
+              payment: payment,
+              onEdit: () => onEditPayment(payment),
             ),
         ],
       ),

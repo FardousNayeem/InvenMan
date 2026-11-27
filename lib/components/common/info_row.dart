@@ -52,7 +52,7 @@ class InfoRow extends StatelessWidget {
             '$label:',
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: cs.onSurfaceVariant,
               height: 1.45,
             ),

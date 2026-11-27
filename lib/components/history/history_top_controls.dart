@@ -192,7 +192,7 @@ class HistorySearchBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppUi.innerRadius),
+        borderRadius: BorderRadius.circular(AppUi.controlRadius),
         border: Border.all(color: cs.outlineVariant),
       ),
       child: Row(

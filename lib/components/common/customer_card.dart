@@ -93,7 +93,7 @@ class CustomerCard extends StatelessWidget {
               'Walk-in customer',
               style: TextStyle(
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: cs.onSurfaceVariant,
               ),
             )

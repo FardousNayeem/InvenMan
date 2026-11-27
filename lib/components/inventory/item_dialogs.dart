@@ -138,7 +138,7 @@ class _RestockItemDialogState extends State<RestockItemDialog> {
               style: AppUi.figure(
                 TextStyle(
                   color: cs.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),

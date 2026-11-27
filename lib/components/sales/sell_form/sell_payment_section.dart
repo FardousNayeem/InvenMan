@@ -133,9 +133,8 @@ class _Breakdown extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
+        color: cs.primary.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(AppUi.innerRadius),
-        border: Border.all(color: cs.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,7 +143,7 @@ class _Breakdown extends StatelessWidget {
             'Installment plan',
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: cs.onSurface,
             ),
           ),
